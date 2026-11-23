@@ -513,13 +513,20 @@ class PortalTests(unittest.IsolatedAsyncioTestCase):
             await release.wait()
             await provider.send_audio(b"", last=True)
 
-        with patch.object(FakeProvider, "finish_input", finish), patch.object(FakeProvider, "finish_timeout", .03):
+        # Leave room for Windows timer granularity, thread-pool scheduling and
+        # hotword persistence after the final. The blocked upload must still
+        # exceed this budget to prove recognition timing starts at submission.
+        finish_timeout = .5
+        with (
+            patch.object(FakeProvider, "finish_input", finish),
+            patch.object(FakeProvider, "finish_timeout", finish_timeout),
+        ):
             for outcome in ("success", "timeout", "cancel"):
                 entered.clear()
                 release.clear()
                 descriptor = await self.create()
                 session = self.portal.sessions[descriptor["sessionId"]]
-                session.limits["uploadTimeoutMs"] = 30 if outcome == "timeout" else 1000
+                session.limits["uploadTimeoutMs"] = 30 if outcome == "timeout" else 5000
                 socket = await self.ws(descriptor)
                 await socket.receive_json()
                 await socket.receive_json()
@@ -528,12 +535,12 @@ class PortalTests(unittest.IsolatedAsyncioTestCase):
                 await entered.wait()
                 if outcome == "success":
                     # Exceed the recognition budget while commit is still blocked.
-                    await asyncio.sleep(.08)
+                    await asyncio.sleep(finish_timeout + .25)
                     self.assertFalse(session.terminal)
                     release.set()
                     self.assertEqual((await socket.receive_json(timeout=1))["type"], "transcript.final")
                     event = await socket.receive_json(timeout=1)
-                    self.assertEqual(event["type"], "session.finished")
+                    self.assertEqual(event["type"], "session.finished", event)
                     self.assertEqual((event["acceptedAudioSamples"], event["submittedAudioSamples"]), (3200, 3200))
                 elif outcome == "timeout":
                     self.assertEqual((await socket.receive_json(timeout=1))["code"], "UPLOAD_TIMEOUT")
