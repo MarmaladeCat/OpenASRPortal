@@ -79,6 +79,11 @@ class RecognitionSession:
             await asyncio.wait_for(self.meter.start(deferred=self.deferred_request), 20)
         with span("providerOpen"):
             await asyncio.wait_for(self.provider.open(), 20)
+        report = getattr(self.provider, "hotword_report", None)
+        if report is not None:
+            previous = self.session.hotword_selection
+            self.session.hotword_selection = {**report, "omittedCount":
+                previous.get("omittedCount", 0) + report["omittedCount"]}
 
     async def upload(self):
         pending = bytearray()
@@ -166,6 +171,8 @@ class RecognitionSession:
             profileId=session.profile["id"], capabilities=session.capabilities,
             limits=session.limits, textProcessing=self.provider.text_processing,
             finalizeTimeoutMs=session.limits["finalizeTimeoutMs"], hotwords=session.hotword_selection,
+            **({"upstreamModel": self.provider.localasr_capabilities}
+               if hasattr(self.provider, "localasr_capabilities") else {}),
         )
         mark("readySent")
         checkpoint("ready")

@@ -2,13 +2,13 @@
 
 [English](localasr-setup.md) | **简体中文**
 
-适用于 Portal 1.2.0 与 OpenLocalASR 0.14.0。LocalASR 在自己的机器运行模型，没有独立设置网页。安装及准备模型权重见 [LocalASR 使用手册](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.zh-CN.md)。
+适用于 Portal 1.2.0 与 OpenLocalASR 0.14.0。LocalASR 在无桌面服务器运行模型，并提供自己的 `/admin` 管理页。可选自包含环境与模型准备见 [LocalASR 使用手册](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.zh-CN.md)。
 
 ## 准备识别服务
 
 1. 选择匹配 CPU 的 Linux/Windows 包或 Linux Docker 部署。软件包不包含模型权重；将所需模型下载到服务启动时使用的同一模型目录。
 2. 为服务设置并保存私有的 `OPENLOCALASR_API_KEY`，在 Portal 上游填写同一值。它与 Portal 客户端 ASR Key 是不同的凭据。
-3. 启动 LocalASR 并加载模型，首次可用 `funasr_sensevoice_small`。检查公开 `/health` 和需认证的 `/v1/models`：服务应为 ready，活动模型须与预期一致。API 可达或权重已下载都不等于推理就绪；每个实例只有一个活动模型。
+3. 在 LocalASR `/admin` 创建部署并等待 ready；多个模型/副本可并存，Portal 按部署对外名称选择。检查鉴权 `/v1/deployments`，仅健康可达不代表所选模型就绪。
 
 ## 填写 Portal 卡片
 
@@ -19,7 +19,7 @@
 | 配置 ID / 名称 | 例如 `local-main` / “本地识别” |
 | 提供商 | OpenLocalASR |
 | WebSocket 地址 | 同机且非容器服务：`ws://127.0.0.1:10095/api-ws/v1/inference` |
-| 模型 | 实际活动模型 ID，首次可用 `funasr_sensevoice_small`，不是文件路径 |
+| 模型 | 已就绪部署的准确对外名称，不是权重路径 |
 | 上游 API Key | 服务的 `OPENLOCALASR_API_KEY` 值 |
 | 使用代理 | 本机/局域网接入通常关闭 |
 
@@ -35,5 +35,10 @@
 
 - 连接拒绝/超时：检查服务监听地址、发布端口、容器网络及后端路由。
 - 未授权：上游填写 LocalASR 服务 Key，不是 Portal 管理密码或客户端 ASR Key。
-- 模型不匹配/未就绪：检查 `/v1/models`、权重目录和 loading/error 状态。切换模型影响整个 LocalASR 实例。
-- 健康检查正常但识别失败：检查模型运行依赖并用真实音频验证，健康检查只表示服务存活。此上游不支持会话热词和 Token 计量，应使用时长额度。
+- 模型不匹配/未就绪：检查 `/v1/deployments`、权重和 loading/error。修改只排空对应部署。
+- 健康正常但识别失败：检查依赖并测试真实音频；健康只是存活检查。不提供 Token 计量，使用时长额度。
+
+Portal 在文件/WS 识别启动前使用相同 Key 和代理查询同服务的鉴权 `/v1/deployments`，反向代理也需转发
+这个 HTTP 路径。查询失败或部署未就绪/不存在会在接收音频前报错。个人/公共热词按最多 100 条及保守
+4096 字节预算选择，支持的模型接收无权重字符串；区分解码增强与上下文提示。不支持的词条/模型会省略，
+通过 `session.ready.hotwords` 报告。提交词条不保证被识别采用；支持热词时显式空数组清空部署默认词条。

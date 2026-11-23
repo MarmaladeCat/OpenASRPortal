@@ -2,13 +2,13 @@
 
 **English** | [简体中文](localasr-setup.zh-CN.md)
 
-Use this guide for Portal 1.2.0 with OpenLocalASR 0.14.0. LocalASR runs models on its own machine; it has no independent settings webpage. Install it and prepare weights using the [LocalASR user guide](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.md).
+Use this guide for Portal 1.2.0 with OpenLocalASR 0.14.0. LocalASR runs models on its own headless server and provides its own `/admin` console. Install optional self-contained runtimes and prepare models using the [LocalASR user guide](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.md).
 
 ## Prepare the recognition service
 
 1. Choose the matching Linux/Windows CPU package or Linux Docker deployment. Packages do not contain model weights. Download the desired model to the same model directory used at service startup.
 2. Set and retain a private `OPENLOCALASR_API_KEY` for the service. Enter that same value in Portal's upstream; it is different from a Portal client ASR key.
-3. Start LocalASR with the model, initially `funasr_sensevoice_small`. Check its public `/health` and authenticated `/v1/models`: the service must be ready and the active model must match. A reachable API or downloaded weights alone do not establish readiness. One instance has one active model.
+3. In LocalASR `/admin`, create a deployment and wait for ready. Multiple models/replicas can coexist; Portal selects the deployment's public name. Check authenticated `/v1/deployments`; public health alone does not establish that the selected model is ready.
 
 ## Fill the Portal card
 
@@ -19,7 +19,7 @@ Open `/admin` → **Upstream ASR → Add service connection**. For an existing c
 | Profile ID / name | For example, `local-main` / “Local recognition” |
 | Provider | OpenLocalASR |
 | WebSocket endpoint | Same-host, noncontainer service: `ws://127.0.0.1:10095/api-ws/v1/inference` |
-| Model | The exact active model ID, initially `funasr_sensevoice_small`; not a path |
+| Model | A ready deployment's exact public name; not a weight path |
 | Upstream API key | The service's `OPENLOCALASR_API_KEY` value |
 | Use proxy | Normally off for local/LAN access |
 
@@ -35,5 +35,13 @@ Clients use Portal's HTTP(S) URL and a Portal-issued ASR key. Try short Chinese 
 
 - Connection refused/timeout: confirm service host, published port, container network and the backend's route.
 - Unauthorized: use the LocalASR service key in the upstream, not the Portal admin password or client ASR key.
-- Model mismatch/not ready: check `/v1/models`, weight directory and loading/error state. Changing a model affects the entire LocalASR instance.
-- API health works but recognition fails: verify model runtime dependencies and test real audio; health is a liveness check. This upstream does not support session hotwords or token accounting; use duration quotas.
+- Model mismatch/not ready: check `/v1/deployments`, weights and loading/error state. Updates drain only the affected deployment.
+- API health works but recognition fails: verify runtime dependencies and real audio; health is a liveness check. Token accounting is unavailable; use duration quotas.
+
+Portal queries the authenticated `/v1/deployments` on the same service before opening either file
+or WS recognition. Reverse proxies must forward this HTTP path as well. The same per-profile proxy
+and key apply; failed discovery or an unready/unknown deployment fails before accepting audio.
+Personal/public hotwords are selected within 100 entries and a conservative 4096-byte budget.
+Supported deployments receive plain strings, without weights; decoder bias and context prompts remain
+distinct. Unsupported terms/models are omitted and reported in `session.ready.hotwords`; submitted
+terms are not a guarantee of recognition. Explicit supported empty terms clear deployment defaults.

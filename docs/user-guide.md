@@ -304,7 +304,7 @@ Admin tests count upstream only. Compare submitted PCM, uploaded audio, and clou
 
 ### Why does publication not give users every hotword?
 
-Public tables are recommendations. Users/admins select terms, save, and enable the personal list. Upstream limits still apply; LocalASR lacks session personal hotwords.
+Public tables are recommendations. Users/admins select terms, save, and enable the personal list. LocalASR discovers deployment capabilities, forwards supported terms without weights, and reports unsupported omissions. Upstream limits still apply.
 
 ### Restored backup recognizes, but key reveal fails?
 

@@ -310,7 +310,8 @@ class ProxyTransportTests(unittest.IsolatedAsyncioTestCase):
                 await event("task-finished")
                 return
 
-        async with serve(upstream, "127.0.0.1", 0, ssl=self.tls) as backend:
+        from support_localasr import ws_capabilities
+        async with serve(upstream, "127.0.0.1", 0, ssl=self.tls, process_request=ws_capabilities) as backend:
             self.target_port = backend.sockets[0].getsockname()[1]
             proxy = await asyncio.start_server(self.tunnel, "127.0.0.1", 0)
             async with proxy:
@@ -329,14 +330,14 @@ class ProxyTransportTests(unittest.IsolatedAsyncioTestCase):
                         async with client.post(server.make_url("/v1/admin/profiles/local/test"),
                                                headers=admin) as response:
                             self.assertTrue((await response.json())["ok"])
-                        self.assertEqual(len(self.requests), 1)
+                        self.assertEqual(len(self.requests), 2)
                         direct_connect = transport.direct_connect
                         with patch.object(transport, 'direct_connect',
                             side_effect=lambda *args, **kwargs: direct_connect(*args, ssl=self.trust, **kwargs)):
                             async with client.post(server.make_url('/v1/admin/profiles/local/test'),
                                 headers=admin, json={'configuration': {'useProxy': False}}) as response:
                                 self.assertTrue((await response.json())['ok'])
-                        self.assertEqual(len(self.requests), 1, 'An unsaved direct probe must bypass the proxy')
+                        self.assertEqual(len(self.requests), 2, 'An unsaved direct probe must bypass the proxy')
                         self.assertTrue(store.get('local')['configuration']['useProxy'])
                         async with client.post(server.make_url("/v1/sessions"), json={"profileId": "local"},
                                                headers={"Authorization": "Bearer client-key"}) as response:
@@ -353,6 +354,6 @@ class ProxyTransportTests(unittest.IsolatedAsyncioTestCase):
                                 if event["type"] == "session.finished":
                                     break
                             self.assertEqual(sum(event["type"] == "transcript.final" for event in events), 1)
-                        self.assertEqual(len(self.requests), 2)
+                        self.assertEqual(len(self.requests), 4)
                 finally:
                     await server.close()

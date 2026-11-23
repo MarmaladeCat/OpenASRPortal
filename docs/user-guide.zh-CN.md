@@ -304,7 +304,7 @@ sudo -u openasrportal /usr/bin/openasrportal --data-dir /var/lib/OpenASR/portal/
 
 ### 公共表发布后，用户为什么没有自动获得全部词？
 
-公共表只是推荐来源。用户或管理员需逐词加入该 Key 的个人表、保存并启用。热词仍受上游能力与上限影响，LocalASR 不使用会话级个人热词。
+公共表只是推荐来源，需逐词加入该 Key 的个人表、保存并启用。LocalASR 按部署能力透传无权重词条并报告不支持的省略，仍受上游能力与上限影响。
 
 ### 恢复备份后能识别，但“查看 Key”失败？
 

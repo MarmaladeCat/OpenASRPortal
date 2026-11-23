@@ -1,6 +1,7 @@
 import json
 import unittest
 
+from support_localasr import ws_capabilities
 from websockets.legacy.server import serve
 
 from openasrportal.domain.asr_protocol import ProviderError
@@ -43,7 +44,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(json.loads(await ws.recv())["header"]["action"], "finish-task")
             await send("task-finished")
 
-        async with serve(upstream, "127.0.0.1", 0) as server:
+        async with serve(upstream, "127.0.0.1", 0, process_request=ws_capabilities) as server:
             provider = DashScopeProvider(
                 {
                     "endpoint": "ws://127.0.0.1:%d" % server.sockets[0].getsockname()[1],

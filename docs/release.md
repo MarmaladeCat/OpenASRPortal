@@ -44,4 +44,4 @@ GitHub Release attachments contain only packages and their individual `.sha256` 
 
 Back up all data, including portal.db/asr-key-vault.key. Migrations preserve profiles, ASR keys/revocations, hotwords, quotas, and usage. Admin passwords are not imported from old environment variables; initialize locally if no admin exists. Legacy environment-only ASR keys must be rederived.
 
-Default is loopback-only. Health proves liveness, not a working upstream. LocalASR lacks session hotwords; missing tokens are not zero usage. Accept installation, upgrade, uninstall, remote HTTPS, and real cloud recognition separately.
+Default is loopback-only. Health proves liveness, not a working upstream. LocalASR adapters discover ready deployments and forward supported unweighted session hotwords, reporting omissions and model-specific capabilities. Missing tokens are not zero usage. Accept installation, upgrade, uninstall, remote HTTPS, and real cloud recognition separately.

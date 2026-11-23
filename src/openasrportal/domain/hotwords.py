@@ -70,6 +70,10 @@ def validate_settings(patch, previous):
 
 
 def capability(provider):
+    if provider in {"openlocalasr", "openlocalasr_file"}:
+        return {"supported": True, "mode": "deployment-dependent", "maxEntries": 100,
+                "budgetUnit": "utf8-bytes-conservative", "budget": 4096,
+                "note": "按部署能力协商解码热词或上下文提示；不传权重，不支持的模型跳过并报告"}
     if provider == "boson_realtime":
         return {"supported": False, "mode": "none", "note": "Boson STT 接口不支持会话级热词增强"}
     if provider == "doubao_realtime":
@@ -124,7 +128,7 @@ def select_terms(provider, terms, settings):
                 reason = "token-budget"
             else:
                 budget += cost
-        elif provider in {"soniox_realtime", "openai_file", "openai_realtime"}:
+        elif provider in {"soniox_realtime", "openai_file", "openai_realtime", "openlocalasr", "openlocalasr_file"}:
             cost = len(text.encode("utf-8")) + 4
             if any(c in text for c in "<>\r\n"):
                 reason = "term-format"

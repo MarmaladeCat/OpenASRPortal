@@ -13,6 +13,7 @@ from pathlib import Path
 import aiohttp
 from aiohttp import web
 from aiohttp.test_utils import TestServer
+from support_localasr import http_capabilities
 
 from openasrportal.domain.config import LOCAL_FILE_PATH
 from openasrportal.entrypoints.service import initialize, write_json
@@ -45,6 +46,7 @@ class CrashRecoveryTests(unittest.IsolatedAsyncioTestCase):
                                           "output": {"text": "恢复后的定稿。"}})
 
             app = web.Application()
+            app.router.add_get("/v1/deployments", http_capabilities)
             app.router.add_post(LOCAL_FILE_PATH, recognize)
             process = None
             admin, key = "", ""

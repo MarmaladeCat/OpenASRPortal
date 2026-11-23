@@ -9,6 +9,7 @@ from websockets.exceptions import InvalidStatusCode
 from ..domain.asr_protocol import ProviderError
 from ..domain.transcript import ResultEmitter, protocol_error
 from .base import StreamingProvider
+from .localasr_common import prepare
 from .transport import connect
 
 
@@ -48,6 +49,7 @@ class DashScopeProvider(StreamingProvider):
             raise ProviderError("OpenLocalASR 返回了无效的 DashScope 任务事件") from None
 
     async def open(self):
+        self.localasr_capabilities, options, self.hotword_report = await prepare(self.config)
         try:
             self.socket = await connect(
                 self.config["endpoint"],
@@ -69,7 +71,7 @@ class DashScopeProvider(StreamingProvider):
                     "task": "asr",
                     "function": "recognition",
                     "model": self.config["model"],
-                    "parameters": {"format": "pcm", "sample_rate": 16000},
+                    "parameters": {"format": "pcm", "sample_rate": 16000, **options},
                     "input": {},
                 },
             )

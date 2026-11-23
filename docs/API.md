@@ -235,6 +235,10 @@ Every event contains `type`, `sessionId`, and `seq`. seq increases from 1 within
 
 Ready occurs once. Allow the creation descriptor's `readyTimeoutMs` (45 seconds): token-account queueing and provider initialization each allow 20 seconds. Cancellation remains available throughout. Verify audio and a positive `finalizeTimeoutMs`; it depends on provider and includes upload draining. Hotword counts describe the creation snapshot, not the entire personal list. `supported=true` does not mean enabled.
 
+LocalASR resolves the selected model during upstream initialization. Optional `session.ready.upstreamModel`
+reports its discovered capabilities; `session.ready.hotwords` reports actual supported/submitted/omitted terms.
+The original `capabilities` and `limits` snapshots remain unchanged, including deployment-dependent hotword support.
+
 ### 6.3 transcript.partial and transcript.final
 
 ```json
@@ -447,7 +451,7 @@ Omit preview and supply revision/title to save a **personal recommendation snaps
 
 - Doubao bidirectional streaming currently allows 100 tokens; Portal conservatively budgets UTF-8 bytes, not 100 words. Terms over 9 characters, numbers, or unsupported symbols are filtered; generic weight is not sent.
 - Current Bailian models accept up to 2000 immediate terms. Non-ASCII terms allow 15 characters; ASCII phrases allow up to 7 space-separated segments.
-- Current LocalASR has no session hotword input: supported=false, though personal lists remain manageable.
+- LocalASR supports deployment-dependent terms: up to 100 entries / conservative 4096 UTF-8 bytes, without weights. Discovery resolves context prompts, decoder bias or unsupported omissions before session.ready.
 - omitted.reason: disabled, unsupported, count-limit, term-format, token-budget. Display the reason; do not edit global model vocabularies or bypass upstream limits.
 
 ## 9. HTTP errors and recovery
@@ -530,6 +534,6 @@ autoLearn counts only deduplicated stable finals after enablement, excluding par
 
 windowDays includes the current UTC day, up to 90 days. Each key retains at most 5000 distinct terms/day; queries show the top 2000, evicting by frequency/recency. Disabling learning keeps history; statistics failures do not interrupt recognition. Clearing statistics preserves the personal list/deduplication IDs. Learning/recommendations never auto-merge into personal terms.
 
-Doubao bidirectional streaming sends serialized `{"hotwords":[{"word":"麒麟"}]}` through request.corpus.context, not the 5000-term nostream interface. The conservative UTF-8 approximation is neither an exact tokenizer nor 100 words; generic weights are omitted. Bailian `qwen-audio-3.1-asr-flash-streaming` sends a term-to-1–5-weight map through run-task parameters.vocabulary. Soniox `stt-rt-v6` sends context.terms without weights, conservatively capped at 7000 UTF-8 bytes. LocalASR currently sends no hotword parameters. Bailian and Soniox both expose `partialResults: true` and `latencyClass: streaming`; only Bailian supports billable token usage.
+Doubao bidirectional streaming sends serialized `{"hotwords":[{"word":"麒麟"}]}` through request.corpus.context, not the 5000-term nostream interface. The conservative UTF-8 approximation is neither an exact tokenizer nor 100 words; generic weights are omitted. Bailian `qwen-audio-3.1-asr-flash-streaming` sends a term-to-1–5-weight map through run-task parameters.vocabulary. Soniox `stt-rt-v6` sends context.terms without weights, conservatively capped at 7000 UTF-8 bytes. LocalASR sends parameters.hotwords strings after authenticated deployment discovery and reports actual submission/omission counts in session.ready. Bailian and Soniox both expose `partialResults: true` and `latencyClass: streaming`; only Bailian supports billable token usage.
 
 Provider references: [Doubao streaming](https://www.volcengine.com/docs/6561/1354869), [hotword specification](https://docs.volcengine.com/docs/DoubaoVoice/Hotwords?lang=zh), [Bailian hotwords](https://help.aliyun.com/zh/model-studio/improve-asr-accuracy). Real enhancement needs real accounts/audio; simulated payload checks do not establish recognition quality.

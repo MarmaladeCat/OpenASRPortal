@@ -22,6 +22,13 @@ setup creates Python tests in `.cache/functional/`, product desktop dependencies
 
 ## Required coverage
 
+LocalASR integration covers authenticated deployment discovery over the selected direct/proxy route,
+unknown/unready models, model-specific hotword modes, unweighted HTTP/WS forwarding, count/byte
+budgets and omitted terms. Discovery precedes audio acceptance. `test_localasr_capabilities` uses a
+standalone public-wire fixture, not LocalASR imports; real model integration must run separate product
+processes and public APIs with disposable data. File/cancellation/proxy/crash checks include discovery
+and must not count its HTTP request as an audio transcription submission.
+
 Crash recovery starts with a new data root and loopback-only file upstream. Kill the real service process before file submission and while awaiting its response, restart with the same newly created data, and verify persisted authentication/profiles/usage, rejection of old tickets, no automatic audio replay, and one successful new request. Abrupt client TCP loss must release file-cache admission without charging an unsubmitted request. These checks exercise SIGKILL / TerminateProcess, not physical power failure or storage durability. Fresh installation uses empty current and legacy data locations; retention fixtures are created within the run.
 
 Typed-result tests cover interleaved A-preview/B-final/A-final, duplicate identities/revisions, identical text at different audio positions, conflicting stable text, unresolved empty units, and full preview withdrawal. Session tests block real write/commit/body drain independently of recognition completion, exercise cancel/timeout races and ready-before-audio, and check source-sample quotas and cleanup.

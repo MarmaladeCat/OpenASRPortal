@@ -8,17 +8,23 @@ from ..domain.asr_protocol import ProviderError
 from ..domain.transcript import ProviderEvent, protocol_error
 from .buffered_file import BufferedFileProvider
 from .file_audio import DataUriBody
+from .localasr_common import prepare
 from .transport import http_options
 
 
 class LocalASRFileProvider(BufferedFileProvider):
     label = "OpenLocalASR HTTP"
 
+    async def open(self):
+        self.localasr_capabilities, self.options, self.hotword_report = await prepare(self.config)
+        await super().open()
+
     def make_body(self):
         prefix = ('{"model":' + json.dumps(self.config["model"]) + ',"input":{"messages":['
                   '{"role":"user","content":[{"type":"input_audio","input_audio":'
                   '{"data":"data:audio/wav;base64,').encode()
-        suffix = b'"}}]}]},"parameters":{"format":"wav","sample_rate":"16000"}}'
+        params = {"format": "wav", "sample_rate": "16000", **self.options}
+        suffix = b'"}}]}]},"parameters":' + json.dumps(params).encode() + b'}'
         return DataUriBody(self.recording, prefix, suffix)
 
     async def recognize(self, body):

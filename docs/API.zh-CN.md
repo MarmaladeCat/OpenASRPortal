@@ -260,6 +260,10 @@ audio.end 后等待上游定稿时，仍可通过同一 WS 取消。定稿/取�
 ```
 
 ready 每个会话一次；等待预算采用创建响应的 `readyTimeoutMs`（45 秒），覆盖 Token 账户排队及提供方初始化各 20 秒，全程允许取消。验证 audio 与预期一致、`finalizeTimeoutMs` 为正整数，后者包含上传排空。
+
+LocalASR 在上游初始化时解析模型能力，可选 `session.ready.upstreamModel` 返回实际发现结果，
+`session.ready.hotwords` 返回真实支持/提交/省略情况。原有 `capabilities` 与 `limits` 快照保持不变，
+其中热词能力仍声明为取决于部署。
 超时值取决于实际 provider。hotwords 是创建时的快照计数，不是整张个人表。
 `supported=true` 不等于热词已开启；默认关闭时 appliedCount 为 0。
 
@@ -513,7 +517,7 @@ DELETE 使用 `{"revision":n}`。这些写入也增加该 Key 个人 revision。
 - 豆包双向流式当前限 100 tokens；Portal 保守按 UTF-8 字节预算过滤，不等于 100 个词。
   过滤超过 9 字符、数字或不支持符号的词；该接口不发送通用 weight。
 - 百炼当前模型最多 2000 个即时词；非 ASCII 词最多 15 字符，ASCII 词组最多 7 个空格分段。
-- 当前 LocalASR 协议没有会话级热词入口，supported=false；仍能管理个人表。
+- LocalASR 按部署支持词条：最多 100 条、保守 4096 UTF-8 字节，不传权重。session.ready 前通过能力发现区分上下文提示、解码增强或不支持的省略。
 - omitted.reason：disabled、unsupported、count-limit、term-format、token-budget。
   客户端应显示原因，不应私自修改全局模型词表或绕过上游限制。
 
@@ -601,6 +605,6 @@ autoLearn 只统计启用后的去重稳定 final；partial、重复 final、管
 
 windowDays 包含当前 UTC 日，最多 90 天；每 Key 每日最多 5000 种词，查询展示前 2000 种，超量按词频和最近时间淘汰。关闭学习保留历史，统计失败不打断识别，清空统计保留个人表和去重 ID。统计和公共推荐永远不自动并入个人表。
 
-豆包当前双向流式通过 request.corpus.context 发送序列化 `{"hotwords":[{"word":"麒麟"}]}`，不是 nostream 的 5000 词接口；100 tokens 用保守 UTF-8 字节预算近似，不能当精确 tokenizer 或 100 个词，不传通用 weight。百炼 `qwen-audio-3.1-asr-flash-streaming` 通过 run-task parameters.vocabulary 发送词到 1–5 权重映射。Soniox `stt-rt-v6` 发送不带权重的 context.terms，保守限制为 7000 UTF-8 字节。LocalASR 当前不发送热词参数。百炼和 Soniox 均暴露 `partialResults: true`、`latencyClass: streaming`；仅百炼支持计费 Token 用量。
+豆包当前双向流式通过 request.corpus.context 发送序列化 `{"hotwords":[{"word":"麒麟"}]}`，不是 nostream 的 5000 词接口；100 tokens 用保守 UTF-8 字节预算近似，不能当精确 tokenizer 或 100 个词，不传通用 weight。百炼 `qwen-audio-3.1-asr-flash-streaming` 通过 run-task parameters.vocabulary 发送词到 1–5 权重映射。Soniox `stt-rt-v6` 发送不带权重的 context.terms，保守限制为 7000 UTF-8 字节。LocalASR 鉴权查询部署能力后通过 parameters.hotwords 发送字符串，并在 session.ready 报告提交/省略数量。百炼和 Soniox 均暴露 `partialResults: true`、`latencyClass: streaming`；仅百炼支持计费 Token 用量。
 
 提供商依据：[豆包流式接口](https://www.volcengine.com/docs/6561/1354869)、[热词规范](https://docs.volcengine.com/docs/DoubaoVoice/Hotwords?lang=zh)、[百炼热词说明](https://help.aliyun.com/zh/model-studio/improve-asr-accuracy)。实际增强效果需真实账号和音频验证，模拟载荷检查不能代替识别质量测试。

@@ -9,6 +9,7 @@ import wave
 
 from aiohttp import web
 from aiohttp.test_utils import TestServer
+from support_localasr import http_capabilities
 from test_usage import UsageApiFixture
 
 from openasrportal.domain.asr_protocol import ProviderError
@@ -57,6 +58,7 @@ class FileTests(unittest.IsolatedAsyncioTestCase):
             return response
 
         app = web.Application(client_max_size=4 * 1024 * 1024)
+        app.router.add_get("/v1/deployments", http_capabilities)
         app.router.add_post("/recognize", recognize)
         self.server = TestServer(app)
         await self.server.start_server()
@@ -263,14 +265,24 @@ class FileAdmissionTests(UsageApiFixture, unittest.IsolatedAsyncioTestCase):
             self.assertEqual(response.status, 400)
 
     async def test_zero_audio_file_finishes_locally_without_http_submission(self):
+        app = web.Application()
+        app.router.add_get("/v1/deployments", http_capabilities)
+        server = TestServer(app)
+        await server.start_server()
+        self.addAsyncCleanup(server.close)
         self.store.save("file", "File", "openlocalasr_file", {
-            "apiKey": "fictional", "endpoint": "http://127.0.0.1:1" + LOCAL_FILE_PATH})
+            "apiKey": "fictional", "endpoint": str(server.make_url(LOCAL_FILE_PATH))})
         self.portal.factory = lambda profile: LocalASRFileProvider(profile["configuration"])
         async with self.client.post(self.url("/v1/sessions"), json={
                 "profileId": "file", "requiredFeatures": ["effectiveSessionLimits"]}) as response:
             descriptor = await response.json()
         socket = await self.client.ws_connect(self.url(descriptor["streamPath"] + "?ticket=" + descriptor["ticket"]))
-        self.assertEqual((await socket.receive_json())["type"], "session.ready")
+        ready = await socket.receive_json()
+        self.assertEqual(ready["type"], "session.ready")
+        self.assertEqual(ready["capabilities"], descriptor["capabilities"])
+        self.assertEqual(ready["limits"], descriptor["limits"])
+        self.assertEqual(ready["upstreamModel"]["hotwords"], "none")
+        self.assertFalse(ready["hotwords"]["supported"])
         await socket.send_json({"type": "audio.end"})
         final = await socket.receive_json(timeout=1)
         self.assertEqual((final["type"], final["finalCount"], final["acceptedAudioSamples"]), ("session.finished", 0, 0))
