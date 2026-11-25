@@ -8,19 +8,27 @@ from ..domain.asr_protocol import ProviderError
 from ..domain.transcript import ProviderEvent, protocol_error
 from .buffered_file import BufferedFileProvider
 from .file_audio import DataUriBody
-from .localasr_common import prepare
+from .localasr_common import prepare, session_capabilities
 from .transport import http_options
 
 
 class LocalASRFileProvider(BufferedFileProvider):
     label = "OpenLocalASR HTTP"
 
+    async def prepare_session(self, capabilities=None):
+        self.localasr_service, self.options, self.hotword_report = await prepare(self.config, "file")
+        self.localasr_capabilities = self.localasr_service["active"]["capabilities"]
+        self.finish_timeout = self.localasr_service["recognitionTimeoutMs"] / 1000
+        if capabilities is not None:
+            return session_capabilities(capabilities, self.localasr_service, "file")
+
     async def open(self):
-        self.localasr_capabilities, self.options, self.hotword_report = await prepare(self.config)
+        if not hasattr(self, "localasr_service"):
+            await self.prepare_session()
         await super().open()
 
     def make_body(self):
-        prefix = ('{"model":' + json.dumps(self.config["model"]) + ',"input":{"messages":['
+        prefix = ('{"expected_revision":' + json.dumps(self.localasr_service["active"]["revision"]) + ',"input":{"messages":['
                   '{"role":"user","content":[{"type":"input_audio","input_audio":'
                   '{"data":"data:audio/wav;base64,').encode()
         params = {"format": "wav", "sample_rate": "16000", **self.options}
@@ -35,6 +43,18 @@ class LocalASRFileProvider(BufferedFileProvider):
                                    headers={"Authorization": "Bearer " + self.config["apiKey"]},
                                    **options) as response:
                 if response.status != 200:
+                    if response.status == 409:
+                        raw = bytearray()
+                        async for chunk in response.content.iter_chunked(4096):
+                            raw.extend(chunk)
+                            if len(raw) > 4096:
+                                raise ProviderError.upstream(self.label, response.status)
+                        try:
+                            if json.loads(raw).get("code") == "SERVICE_CHANGED":
+                                raise ProviderError("OpenLocalASR 当前模型已切换，请重新开始录音",
+                                                    code="UPSTREAM_SERVICE_CHANGED", retryable=False)
+                        except (ValueError, AttributeError):
+                            pass
                     raise ProviderError.upstream(self.label, response.status)
                 raw = bytearray()
                 async for chunk in response.content.iter_chunked(65536):

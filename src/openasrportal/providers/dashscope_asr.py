@@ -9,7 +9,7 @@ from websockets.exceptions import InvalidStatusCode
 from ..domain.asr_protocol import ProviderError
 from ..domain.transcript import ResultEmitter, protocol_error
 from .base import StreamingProvider
-from .localasr_common import prepare
+from .localasr_common import prepare, session_capabilities
 from .transport import connect
 
 
@@ -40,16 +40,28 @@ class DashScopeProvider(StreamingProvider):
             if header.get("task_id") != self.task_id:
                 raise ValueError("task mismatch")
             if header.get("event") == "task-failed":
+                if header.get("error_code") == "SERVICE_CHANGED":
+                    raise ProviderError("OpenLocalASR 当前模型已切换，请重新开始录音",
+                                        code="UPSTREAM_SERVICE_CHANGED", retryable=False)
                 # 不回显任意上游正文（可能含输入数据），明确提示服务与模型检查方向。
                 raise ProviderError(
-                    "OpenLocalASR 任务失败，请检查服务模型是否就绪、模型名和音频参数"
+                    "OpenLocalASR 任务失败，请检查当前模型是否就绪及音频参数"
                 )
             return header.get("event"), message.get("payload", {})
         except (ValueError, KeyError, TypeError, AttributeError):
             raise ProviderError("OpenLocalASR 返回了无效的 DashScope 任务事件") from None
 
+    async def prepare_session(self, capabilities=None):
+        self.localasr_service, options, self.hotword_report = await prepare(self.config)
+        self.localasr_capabilities = self.localasr_service["active"]["capabilities"]
+        self.options = options
+        self.finish_timeout = self.localasr_service["recognitionTimeoutMs"] / 1000
+        if capabilities is not None:
+            return session_capabilities(capabilities, self.localasr_service, "realtime")
+
     async def open(self):
-        self.localasr_capabilities, options, self.hotword_report = await prepare(self.config)
+        if not hasattr(self, "localasr_service"):
+            await self.prepare_session()
         try:
             self.socket = await connect(
                 self.config["endpoint"],
@@ -70,8 +82,8 @@ class DashScopeProvider(StreamingProvider):
                     "task_group": "audio",
                     "task": "asr",
                     "function": "recognition",
-                    "model": self.config["model"],
-                    "parameters": {"format": "pcm", "sample_rate": 16000, **options},
+                    "expected_revision": self.localasr_service["active"]["revision"],
+                    "parameters": {"format": "pcm", "sample_rate": 16000, **self.options},
                     "input": {},
                 },
             )

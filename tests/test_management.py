@@ -4,10 +4,11 @@ import tempfile
 import time
 import unittest
 
-from aiohttp import ClientSession
+from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 from support_auth import fixture_token
 from support_auth import portal_for_tests as Portal
+from support_localasr import capabilities
 
 from openasrportal.storage.store import Store
 
@@ -79,9 +80,35 @@ class ManagementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.request("GET", "/v1/admin/profiles"))[1]["profiles"], [])
         self.assertEqual((await self.request("PATCH", "/v1/admin/profiles/missing", body))[0], 404)
 
+    async def test_service_discovery_is_admin_only_unsaved_and_does_not_meter_audio(self):
+        seen = []
+        async def service(request):
+            seen.append(request.headers["Authorization"])
+            return web.json_response(capabilities(model="server-active"))
+        app = web.Application()
+        app.router.add_get("/v1/service", service)
+        async with TestServer(app) as upstream:
+            configuration = {"apiKey": "fictional-secret", "endpoint":
+                             str(upstream.make_url("/api-ws/v1/inference")).replace("http:", "ws:")}
+            body = {"provider": "openlocalasr", "configuration": configuration}
+            route = "/v1/admin/profiles/draft/discover"
+            self.assertEqual((await self.request("POST", route, body, key="client-key"))[0], 401)
+            code, result = await self.request("POST", route, body)
+            self.assertEqual(code, 200)
+            self.assertTrue(result["ok"])
+            self.assertEqual(result["service"]["active"]["model"], "server-active")
+            self.assertNotIn("fictional-secret", json.dumps(result))
+            self.assertIsNone(self.store.get("draft"))
+            self.store.save("saved", "Saved", "openlocalasr", configuration)
+            _, result = await self.request("POST", "/v1/admin/profiles/saved/discover", {"configuration": {}})
+            self.assertTrue(result["ok"])
+            self.assertEqual(seen, ["Bearer fictional-secret"] * 2)
+            with self.store.connection() as db:
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM usage_sessions").fetchone()[0], 0)
+
     async def test_default_selection_and_active_snapshot_survive_profile_changes(self):
         for profile_id in ("first", "second"):
-            self.store.save(profile_id, profile_id, "openlocalasr", {"apiKey": "key"})
+            self.store.save(profile_id, profile_id, "bailian_qwen_asr", {"apiKey": "key"})
         await self.request("PATCH", "/v1/admin/settings", {"defaultProfileId": "second"})
         self.assertEqual(
             (await self.request("GET", "/v1/profiles", key="client-key"))[1]["defaultProfileId"],

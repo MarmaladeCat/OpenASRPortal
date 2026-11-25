@@ -21,6 +21,7 @@ HTTP JSON，管理请求携带 `Authorization: Bearer <管理会话令牌>`，�
 | PUT       | /v1/admin/profiles/{id}         | 幂等保存指定 id，便于部署注册                      |
 | DELETE    | /v1/admin/profiles/{id}         | 删除配置；重复删除幂等                             |
 | POST      | /v1/admin/profiles/{id}/test    | 测试保存配置或请求体中的草稿，不持久化             |
+| POST      | /v1/admin/profiles/{id}/discover | 查询 LocalASR 当前模型/能力，不发送音频、不持久化 |
 | POST      | /v1/admin/proxy/test           | 仅管理员可用的代理可用性与请求耗时测试             |
 | GET/PATCH | /v1/admin/settings              | 查看/设置 defaultProfileId                         |
 | GET/POST  | /v1/admin/asr-keys              | 读取脱敏 Key 列表 / 派生命名的 ASR Key             |
@@ -40,7 +41,6 @@ HTTP JSON，管理请求携带 `Authorization: Bearer <管理会话令牌>`，�
   "provider": "openlocalasr",
   "configuration": {
     "endpoint": "ws://127.0.0.1:10095/api-ws/v1/inference",
-    "model": "funasr_sensevoice_small",
     "apiKey": "服务端 Key"
   }
 }
@@ -66,11 +66,11 @@ GET contract 返回：
       "title": "OpenLocalASR · 本地语音识别",
       "fields": [
         {
-          "key": "model",
-          "label": "服务端当前模型",
+          "key": "endpoint",
+          "label": "WebSocket 地址",
           "type": "text",
           "required": true,
-          "default": "funasr_sensevoice_small"
+          "default": "ws://127.0.0.1:10095/api-ws/v1/inference"
         }
       ]
     }
@@ -81,6 +81,14 @@ GET contract 返回：
 字段 type 为 text / secret / boolean / number / select；支持 default、required、readOnly、
 min/max/step、options、valueType=number 和 retainWhenOmitted。
 消费者按字段契约渲染，不复制 Portal 内部提供商校验和默认值代码。
+
+LocalASR 档案只有 `endpoint`、`apiKey`、`useProxy`，不提供模型选择器。
+契约的 `profileDiscoveryPath` 为 `/v1/admin/profiles/{id}/discover`，接受与 `/test` 一样的可选
+`provider` / `configuration` 草稿，仅同一已保存提供商可省略 Key 并沿用。
+返回 `{ok: true, service: ...}`（鉴权 LocalASR `/v1/service` 快照），发现失败返回
+`{ok: false, error: ...}`，错误已脱敏。查询成功可能报告加载/错误状态，不等于识别就绪。
+使用所选代理和上游 Key，不回退直连；不写入档案、不发送音频、不计量。
+旧 `model` 字段在读取时忽略、保存时移除；模型选择始终归 LocalASR 管理。
 
 ## 默认与会话
 

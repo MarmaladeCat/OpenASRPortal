@@ -169,7 +169,7 @@ Input 在不支持热词 v1 时提示升级。新客户端可用 `publicDictiona
 ticket 默认 30 秒有效，单次使用。返回 TTL 是剩余毫秒；不要把示例值写死。
 Input 校验 streamPath 恰为当前 session 的同源路径，再连接原 Portal 的 WS/WSS 地址。
 
-创建响应另含解析后的 `profileId`、固定 `capabilities`、`limits`，在 `session.ready` 中原样重复。协商 `recognitionCapabilities` / `effectiveSessionLimits` 的客户端必须消费这些快照。旧服务缺少可选字段表示能力未知、沿用 300 秒旧上限。较短的新限制也适用于预录音；已经超限的缓存明确拒绝，不静默裁剪。
+创建响应另含解析后的 `profileId`、`capabilities`、`limits`，在 `session.ready` 原样重复。LocalASR 在分配前完成发现，创建快照的 `discoveryPending=false`。协商 `recognitionCapabilities` / `effectiveSessionLimits` 的客户端必须消费这些快照。旧服务缺少可选字段表示能力未知、沿用 300 秒旧上限。较短的新限制也适用于预录音；已经超限的缓存明确拒绝，不静默裁剪。
 
 **创建重试的幂等范围**：同 Key、同非空 clientRequestId、同一规范化档案选择/purpose/必要能力，且未连接未过期时复用描述，不延长 ticket。参数变化返回 409 `REQUEST_CONFLICT`，重试仍须通过全部参数校验；已建立 WS 返回 409 `SESSION_STARTED`。
 会话结束或过期清理后，不再保证同请求 ID 返回旧会话，因此不能用它重放已识别音频。
@@ -261,9 +261,11 @@ audio.end 后等待上游定稿时，仍可通过同一 WS 取消。定稿/取�
 
 ready 每个会话一次；等待预算采用创建响应的 `readyTimeoutMs`（45 秒），覆盖 Token 账户排队及提供方初始化各 20 秒，全程允许取消。验证 audio 与预期一致、`finalizeTimeoutMs` 为正整数，后者包含上传排空。
 
-LocalASR 在上游初始化时解析模型能力，可选 `session.ready.upstreamModel` 返回实际发现结果，
-`session.ready.hotwords` 返回真实支持/提交/省略情况。原有 `capabilities` 与 `limits` 快照保持不变，
-其中热词能力仍声明为取决于部署。
+LocalASR 在 HTTP 会话分配阶段发现服务端当前模型，不由客户端选择。仅档案列表的
+`capabilities.discoveryPending` 为 true；创建和 ready 均为 false，能力与限制保持一致。
+发现失败返回 HTTP 502，不分配 ticket；WS 初始化复用已发现的模型版本。
+`session.ready.upstreamService` 返回绑定的模型、版本、状态和接口；`upstreamModel` 保留旧模型能力对象。
+`session.ready.hotwords` 返回实际支持/提交/省略情况。文件转写仍无预览且每轮最多 60 秒，版本冲突不自动重放音频。
 超时值取决于实际 provider。hotwords 是创建时的快照计数，不是整张个人表。
 `supported=true` 不等于热词已开启；默认关闭时 appliedCount 为 0。
 

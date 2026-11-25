@@ -120,7 +120,7 @@ HTTP `docker compose down` preserves bind-mounted data/. If recreation shows ini
 ### 2.5 Initial management and minimal recognition loop
 
 1. First /admin on fresh data opens setup. Set/confirm a password of **at least 12 characters**; there is no preset Portal admin password.
-2. Open Upstream ASR → Add Service (上游 ASR 接入 → 增加服务接入). For local LocalASR, use ID local-main, a descriptive title, provider OpenLocalASR, endpoint `ws://127.0.0.1:10095/api-ws/v1/inference`, actual active model name, and LocalASR's key.
+2. Open Upstream ASR → Add Service (上游 ASR 接入 → 增加服务接入). For local LocalASR, use ID local-main, a descriptive title, provider OpenLocalASR, endpoint `ws://127.0.0.1:10095/api-ws/v1/inference`, and LocalASR's key. Query the current model/service; no model selection is required.
 3. Test Upstream Connection (测试上游连接), diagnose, then Save Connection (保存接入配置). The first profile becomes default; use Set Default when needed.
 4. Under Downstream Clients (下游客户端), enter a name such as “Office Input,” Derive ASR Key (派生 ASR Key), and copy it.
 5. Configure client Portal origin/key, select a usable profile, record a sentence, and await stable finals.
@@ -158,8 +158,8 @@ Shows profile count, valid key count, and upstream/downstream relationships. Con
 **OpenLocalASR**
 
 - Use a Portal-reachable ws:// or wss:// `/api-ws/v1/inference` endpoint.
-- Current Server Model is the active name from LocalASR /v1/models, e.g. funasr_sensevoice_small, not its Chinese title.
-- Key matches OPENLOCALASR_API_KEY. Update the profile after model changes.
+- Query current model and service reads authenticated `/v1/service`, showing model, readiness, inference type and available realtime/file services. There is no editable model field.
+- Key matches OPENLOCALASR_API_KEY. Change models in LocalASR; the next recording follows automatically. A change before inference admission rejects the bound revision rather than silently switching models.
 - No token metering or session personal hotwords; use duration budgets.
 
 **Doubao realtime ASR**

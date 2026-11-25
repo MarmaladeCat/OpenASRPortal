@@ -327,24 +327,35 @@ class ProxyTransportTests(unittest.IsolatedAsyncioTestCase):
                 try:
                     async with aiohttp.ClientSession() as client:
                         admin = {"Authorization": "Bearer " + fixture_token(portal, "admin-key")}
+                        async with client.post(server.make_url("/v1/admin/profiles/local/discover"),
+                                               headers=admin) as response:
+                            discovery = await response.json()
+                            self.assertTrue(discovery["ok"])
+                            self.assertEqual(discovery["service"]["selection"], "active")
+                        self.assertEqual(len(self.requests), 1)
                         async with client.post(server.make_url("/v1/admin/profiles/local/test"),
                                                headers=admin) as response:
                             self.assertTrue((await response.json())["ok"])
-                        self.assertEqual(len(self.requests), 2)
+                        self.assertEqual(len(self.requests), 3)
                         direct_connect = transport.direct_connect
                         with patch.object(transport, 'direct_connect',
                             side_effect=lambda *args, **kwargs: direct_connect(*args, ssl=self.trust, **kwargs)):
                             async with client.post(server.make_url('/v1/admin/profiles/local/test'),
                                 headers=admin, json={'configuration': {'useProxy': False}}) as response:
                                 self.assertTrue((await response.json())['ok'])
-                        self.assertEqual(len(self.requests), 2, 'An unsaved direct probe must bypass the proxy')
+                        self.assertEqual(len(self.requests), 3, 'An unsaved direct probe must bypass the proxy')
                         self.assertTrue(store.get('local')['configuration']['useProxy'])
-                        async with client.post(server.make_url("/v1/sessions"), json={"profileId": "local"},
+                        async with client.post(server.make_url("/v1/sessions"), json={"profileId": "local",
+                                               "requiredFeatures": ["realtimePreview"]},
                                                headers={"Authorization": "Bearer client-key"}) as response:
                             session = await response.json()
                         url = server.make_url(session["streamPath"] + "?ticket=" + session["ticket"])
                         async with client.ws_connect(url) as ws:
-                            self.assertEqual((await ws.receive_json())["type"], "session.ready")
+                            ready = await ws.receive_json()
+                            self.assertEqual(ready["type"], "session.ready")
+                            self.assertFalse(ready["capabilities"]["discoveryPending"])
+                            self.assertEqual(ready["upstreamService"]["active"]["model"], "funasr_sensevoice_small")
+                            self.assertEqual(ready["capabilities"]["recognition"]["processingMode"], "segmented")
                             await ws.send_bytes(bytes(6400))
                             await ws.send_json({"type": "audio.end"})
                             events = []
@@ -354,6 +365,6 @@ class ProxyTransportTests(unittest.IsolatedAsyncioTestCase):
                                 if event["type"] == "session.finished":
                                     break
                             self.assertEqual(sum(event["type"] == "transcript.final" for event in events), 1)
-                        self.assertEqual(len(self.requests), 4)
+                        self.assertEqual(len(self.requests), 5)
                 finally:
                     await server.close()

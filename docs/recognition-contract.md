@@ -6,19 +6,19 @@ This supplements the [public v1 API](API.md). A WebSocket, `stream=true`, or `pa
 
 ## Effective capability snapshot
 
-`GET /v1/profiles` includes `capabilities.recognition` and `capabilities.limits`. Creation and `session.ready` repeat the same frozen `profileId`, `capabilities`, and `limits`. Profile edits affect subsequent sessions.
+`GET /v1/profiles` includes `capabilities.recognition` and `capabilities.limits`. Profile edits affect subsequent sessions. Creation and `session.ready` repeat the same frozen `profileId`, `capabilities`, and `limits` for every provider. LocalASR profile listings report `capabilities.discoveryPending=true`; HTTP allocation discovers the active service and fixes capabilities, limits and model revision before issuing a ticket, with `discoveryPending=false`. WS initialization reuses this discovery; the bound model/revision is in `session.ready.upstreamService.active`. A required `realtimePreview` is checked against the discovered model before allocation. File recording limits never exceed the advertised 60-second ceiling, and require `effectiveSessionLimits` at creation.
 
 Recognition fields:
 
 - `upstreamInput`: `continuous` or `complete_recording`.
-- `processingMode`: `online`, `batch`, `online_with_second_pass`, or `unknown`; an unknown implementation is not inferred from its transport.
+- `processingMode`: `online`, `batch`, `segmented`, `online_with_second_pass`, or `unknown`; `segmented` means offline inference on audio segments, not native incremental decoding. Unknown implementations are not inferred from transport.
 - `preview`: `supported` plus `phase` (`during_capture`, `after_commit`, `after_audio_end`, `none`, or `unknown`).
 - `stability`: `unit` (`token`, `utterance`, `turn`, `recording`) and `triggers`. Stability does not end the session.
 - `completion`: `upstream_done`, `http_response`, `sse_done`, or `committed_items`.
 - `sessionEnd`: `audio.end`; `portalSegmentation`: `none`.
 - `secondPass`: support is `supported` or `unknown`; `enabled` is a boolean when known, otherwise null. Doubao retains its saved second-pass preference.
 
-Compatibility fields remain: `partialResults` means partials may occur; `latencyClass=streaming` means preview during capture, while `segmented` is the legacy fallback for other/unknown timing. `finalization` describes result stability, not automatic session completion. LocalASR's internal streaming strategy is unknown to Portal.
+Compatibility fields remain: `partialResults` means partials may occur; `latencyClass=streaming` means preview during capture, while `segmented` is the legacy fallback for other/unknown timing. `finalization` describes result stability, not automatic session completion. LocalASR's strategy is read from its active-service descriptor rather than guessed from WebSocket transport.
 
 The server advertises `effectiveSessionLimits`, `recognitionCapabilities`, and `realtimePreview` in `features`. Clients opt in using `requiredFeatures`. `realtimePreview` is checked against the selected profile. A new profile with a limit below 300 seconds requires `effectiveSessionLimits`; older clients are rejected at creation rather than allowed to over-record.
 
@@ -30,7 +30,7 @@ Limits contain `maxRecordingMs`, `maxMessageBytes`, `maxQueuedAudioBytes`, `read
 | --- | --- | --- | --- |
 | Doubao | continuous / during capture | utterance / upstream done | 300 s |
 | Bailian | continuous / during capture | utterance / upstream done | 300 s |
-| LocalASR WS | continuous / unknown timing | utterance / upstream done | 300 s |
+| LocalASR WS | continuous / discovered model previews | utterance / upstream done | 300 s |
 | Soniox | continuous / during capture | stable tokens / upstream done | 300 s |
 | Boson | continuous / no preview | manual turn / matching completion | 300 s |
 | LocalASR HTTP | complete recording / no preview | recording / full JSON | 60 s |

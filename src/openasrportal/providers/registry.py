@@ -62,6 +62,7 @@ class ProviderDefinition:
             "portalSegmentation": "none", "secondPass": second_pass,
         }
         return {
+            **({"discoveryPending": True} if self.name in {"openlocalasr", "openlocalasr_file"} else {}),
             "recognition": recognition, "limits": self.limits(),
             "partialResults": preview != "none", "textProcessing": "native",
             "latencyClass": "streaming" if preview == "during_capture" else "segmented",

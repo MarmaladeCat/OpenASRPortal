@@ -16,6 +16,7 @@ The public management protocol shared by the web UI, OpenNotes, and OpenDrafts, 
 | PUT       | /v1/admin/profiles/{id}         | Idempotent save by id for deployment registration              |
 | DELETE    | /v1/admin/profiles/{id}         | Idempotent deletion                                            |
 | POST      | /v1/admin/profiles/{id}/test    | Test saved profile or body draft without persistence           |
+| POST      | /v1/admin/profiles/{id}/discover | Read LocalASR's active model/capabilities without audio or persistence |
 | POST      | /v1/admin/proxy/test           | Admin-only proxy availability and request-time test            |
 | GET/PATCH | /v1/admin/settings              | Read/set defaultProfileId                                      |
 | GET/POST  | /v1/admin/asr-keys              | Sanitized list / derive named ASR key                          |
@@ -35,7 +36,6 @@ Create/update body:
   "provider": "openlocalasr",
   "configuration": {
     "endpoint": "ws://127.0.0.1:10095/api-ws/v1/inference",
-    "model": "funasr_sensevoice_small",
     "apiKey": "server-key-placeholder"
   }
 }
@@ -59,11 +59,11 @@ GET contract returns:
       "title": "OpenLocalASR · Local speech recognition",
       "fields": [
         {
-          "key": "model",
-          "label": "Current server model",
+          "key": "endpoint",
+          "label": "WebSocket endpoint",
           "type": "text",
           "required": true,
-          "default": "funasr_sensevoice_small"
+          "default": "ws://127.0.0.1:10095/api-ws/v1/inference"
         }
       ]
     }
@@ -72,6 +72,15 @@ GET contract returns:
 ```
 
 Types: text / secret / boolean / number / select. Supported metadata: default, required, readOnly, min/max/step, options, valueType=number, retainWhenOmitted. Consumers render the contract instead of copying Portal's provider validation/default code. Descriptive labels may be localized.
+
+LocalASR profiles expose only `endpoint`, `apiKey` and `useProxy`, never a model selector.
+The contract's `profileDiscoveryPath` is `/v1/admin/profiles/{id}/discover`. It accepts the same optional
+`provider`/`configuration` draft as `/test`, retaining an omitted key only for the same saved provider.
+It returns `{ok: true, service: ...}` (the authenticated LocalASR `/v1/service` snapshot), or
+`{ok: false, error: ...}` for a sanitized discovery failure. A successful query may report loading/error;
+it does not establish inference readiness. The selected proxy and upstream key apply, without direct
+fallback. No profile writes, audio requests or metering occur. Stored legacy `model` fields are ignored
+on read and removed on save. Model selection is always owned by LocalASR.
 
 ## Defaults and sessions
 

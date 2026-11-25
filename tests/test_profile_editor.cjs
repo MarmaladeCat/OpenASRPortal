@@ -98,6 +98,7 @@ async function run() {
     const originalFetch=window.fetch;
     window.fetch=async (url, options)=>{
       if (url.endsWith('/test')) window.profileProbes.push(options.body);
+      else if (url.endsWith('/discover')) {}
       else if (url.includes('/profiles') && options?.body)
         window.profileWrites.push(JSON.parse(options.body));
       const response=await originalFetch(url, options);
@@ -326,6 +327,38 @@ async function run() {
     await js(`${editing}.requestSubmit();`);
     await wait('document.querySelector("#profiles .editing") === null');
     assert.equal(await js('window.profileWrites.at(-1).configuration.apiKey'), undefined);
+  }
+  for (const provider of ['openlocalasr', 'openlocalasr_file']) {
+    const endpoint = provider === 'openlocalasr' ? ready.localasr :
+      ready.localasr.replace('ws:', 'http:').replace('/api-ws/v1/inference',
+        '/api/v1/services/aigc/multimodal-generation/generation');
+    await js(`document.getElementById('new').click();
+      document.getElementById('provider').value=${JSON.stringify(provider)};
+      document.getElementById('provider').dispatchEvent(new Event('change'));
+      document.getElementById('profile-id').value=${JSON.stringify(provider)};
+      document.getElementById('profile-title').value='Local service';
+      document.querySelector('#fields [name=endpoint]').value=${JSON.stringify(endpoint)};
+      ${secret}.value='fixture-key';`);
+    assert.equal(await js('document.querySelector("#fields [name=model]") === null'), true);
+    await js(`document.querySelector('#fields .localasr-service button').click();`);
+    await wait(`document.querySelector('#fields .service-result').dataset.state === 'success'`);
+    assert.ok(await js(`document.querySelector('#fields .service-result').textContent.includes('funasr_sensevoice_small')`));
+    await require('./language_ui.cjs').language(window, 'zh-CN');
+    await wait(`document.querySelector('#fields .service-result').textContent.includes('离线分段识别')`);
+    await require('./language_ui.cjs').language(window, 'en');
+    await wait(`document.querySelector('#fields .service-result').textContent.includes('Offline segmented recognition')`);
+    assert.equal(await js(`${secret}.value`), 'fixture-key');
+    await js(`document.getElementById('form').requestSubmit();`);
+    const card = `document.querySelector('#profiles article[data-id="${provider}"]')`;
+    await wait(`${card} !== null`);
+    assert.equal(await js('window.profileWrites.at(-1).configuration.model'), undefined);
+    await js(`${card}.querySelector('.localasr-service button').click();`);
+    await wait(`${card}.querySelector('.service-result').dataset.state === 'success'`);
+    await js(`${card}.querySelector('.profile-edit').click();
+      ${card}.querySelector('[name=endpoint]').dispatchEvent(new Event('input', {bubbles:true}));`);
+    assert.equal(await js(`${card}.querySelector('.service-result').textContent`), '');
+    await js(`${card}.querySelector('form').requestSubmit();`);
+    await wait('document.querySelector("#profiles .editing") === null');
   }
   await js(`document.getElementById('tab-usage').click();`);
   await wait(`document.getElementById('usage-summary').textContent.includes('Provider-reported duration')`);

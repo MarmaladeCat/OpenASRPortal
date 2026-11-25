@@ -6,6 +6,10 @@ Product/package versions are 1.2.0; client and management protocols remain v1. D
 
 ## Capabilities
 
+- LocalASR profiles follow the server's active model without a model selector. Read-only service discovery
+  shows readiness, model, native-streaming/segmented inference and file/realtime services. HTTP allocation
+  freezes discovered capabilities and limits, repeated at ready; revision guards reject intervening model changes without replaying audio.
+
 - Typed upstream results now publish an immutable audio-ordered prefix and a replaceable preview tail, including interleaved second-pass results. Upload drain and recognition use separate deadlines; actual commit/body write completion starts the recognition budget.
 - Independent [OpenAI file JSON/SSE and Realtime](openai-api-setup.md) profiles, plus complete-recording LocalASR HTTP. [Capabilities and effective limits](recognition-contract.md) distinguish live preview from text after stopping. File requests are submitted once; source PCM, request/item token reports, duration and unknown usage have separate accounting semantics.
 
@@ -44,4 +48,4 @@ GitHub Release attachments contain only packages and their individual `.sha256` 
 
 Back up all data, including portal.db/asr-key-vault.key. Migrations preserve profiles, ASR keys/revocations, hotwords, quotas, and usage. Admin passwords are not imported from old environment variables; initialize locally if no admin exists. Legacy environment-only ASR keys must be rederived.
 
-Default is loopback-only. Health proves liveness, not a working upstream. LocalASR adapters discover ready deployments and forward supported unweighted session hotwords, reporting omissions and model-specific capabilities. Missing tokens are not zero usage. Accept installation, upgrade, uninstall, remote HTTPS, and real cloud recognition separately.
+Default is loopback-only. Health proves liveness, not a working upstream. LocalASR adapters require `/v1/service`, discover the active deployment and forward supported unweighted session hotwords, reporting omissions and model-specific capabilities. Upgrade LocalASR together with this adapter; old stored model fields are ignored. Missing tokens are not zero usage. Accept installation, upgrade, uninstall, remote HTTPS, and real cloud recognition separately.

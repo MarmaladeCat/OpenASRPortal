@@ -157,7 +157,7 @@ Success **201**:
 
 Tickets default to 30 seconds and one use. TTL is remaining milliseconds, not a hard-coded example value. Input verifies the exact same-origin session stream path before using the original Portal's WS/WSS origin.
 
-Creation also returns the resolved `profileId`, frozen `capabilities`, and `limits`, repeated unchanged in `session.ready`. Clients negotiating `recognitionCapabilities` / `effectiveSessionLimits` must consume these snapshots. Missing optional fields on old servers mean unknown capabilities and the legacy 300-second maximum. Shorter newly negotiated limits apply to prebuffered audio too; an already-oversized recording is rejected, not silently truncated.
+Creation also returns the resolved `profileId`, `capabilities`, and `limits`, repeated unchanged in `session.ready`. LocalASR discovery finishes before allocation, so the creation snapshot has `discoveryPending=false`. Clients negotiating `recognitionCapabilities` / `effectiveSessionLimits` must consume these snapshots. Missing optional fields on old servers mean unknown capabilities and the legacy 300-second maximum. Shorter newly negotiated limits apply to prebuffered audio too; an already-oversized recording is rejected, not silently truncated.
 
 **Creation retry idempotency:** the same key, nonempty clientRequestId and normalized profile selection/purpose/required features reuse an unconnected, unexpired descriptor without extending TTL. Changed parameters return 409 `REQUEST_CONFLICT`; retries still pass all request validation. An established WS returns 409 `SESSION_STARTED`. After termination/expiry cleanup, the ID no longer guarantees the old session; never use it to replay recognized audio.
 
@@ -235,9 +235,13 @@ Every event contains `type`, `sessionId`, and `seq`. seq increases from 1 within
 
 Ready occurs once. Allow the creation descriptor's `readyTimeoutMs` (45 seconds): token-account queueing and provider initialization each allow 20 seconds. Cancellation remains available throughout. Verify audio and a positive `finalizeTimeoutMs`; it depends on provider and includes upload draining. Hotword counts describe the creation snapshot, not the entire personal list. `supported=true` does not mean enabled.
 
-LocalASR resolves the selected model during upstream initialization. Optional `session.ready.upstreamModel`
-reports its discovered capabilities; `session.ready.hotwords` reports actual supported/submitted/omitted terms.
-The original `capabilities` and `limits` snapshots remain unchanged, including deployment-dependent hotword support.
+LocalASR discovers the server's active model during HTTP session allocation, without client model selection.
+`capabilities.discoveryPending` is true only in profile listings; creation and ready both carry the same
+resolved capabilities and limits with false. Discovery failure returns HTTP 502 without allocating a ticket.
+WS initialization reuses the discovered revision. `session.ready.upstreamService` reports the bound
+model, revision, readiness and interfaces; `upstreamModel` retains the legacy model-capabilities object.
+`session.ready.hotwords` reports actual supported/submitted/omitted terms. File transcription remains
+preview-free, with at most 60 seconds per recording. Revision conflicts fail without automatically replaying audio.
 
 ### 6.3 transcript.partial and transcript.final
 

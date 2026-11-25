@@ -58,7 +58,7 @@ class FileTests(unittest.IsolatedAsyncioTestCase):
             return response
 
         app = web.Application(client_max_size=4 * 1024 * 1024)
-        app.router.add_get("/v1/deployments", http_capabilities)
+        app.router.add_get("/v1/service", http_capabilities)
         app.router.add_post("/recognize", recognize)
         self.server = TestServer(app)
         await self.server.start_server()
@@ -266,7 +266,7 @@ class FileAdmissionTests(UsageApiFixture, unittest.IsolatedAsyncioTestCase):
 
     async def test_zero_audio_file_finishes_locally_without_http_submission(self):
         app = web.Application()
-        app.router.add_get("/v1/deployments", http_capabilities)
+        app.router.add_get("/v1/service", http_capabilities)
         server = TestServer(app)
         await server.start_server()
         self.addAsyncCleanup(server.close)
@@ -279,6 +279,7 @@ class FileAdmissionTests(UsageApiFixture, unittest.IsolatedAsyncioTestCase):
         socket = await self.client.ws_connect(self.url(descriptor["streamPath"] + "?ticket=" + descriptor["ticket"]))
         ready = await socket.receive_json()
         self.assertEqual(ready["type"], "session.ready")
+        self.assertFalse(descriptor["capabilities"]["discoveryPending"])
         self.assertEqual(ready["capabilities"], descriptor["capabilities"])
         self.assertEqual(ready["limits"], descriptor["limits"])
         self.assertEqual(ready["upstreamModel"]["hotwords"], "none")

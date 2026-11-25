@@ -46,7 +46,7 @@ class CrashRecoveryTests(unittest.IsolatedAsyncioTestCase):
                                           "output": {"text": "恢复后的定稿。"}})
 
             app = web.Application()
-            app.router.add_get("/v1/deployments", http_capabilities)
+            app.router.add_get("/v1/service", http_capabilities)
             app.router.add_post(LOCAL_FILE_PATH, recognize)
             process = None
             admin, key = "", ""

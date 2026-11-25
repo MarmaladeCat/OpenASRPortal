@@ -25,6 +25,7 @@ class Session:
     state: str = "CREATED"
     capabilities: dict = field(default_factory=dict)
     limits: dict = field(default_factory=dict)
+    provider: object = None  # Prepared metadata only; transports open after ticket consumption.
     accepted_samples: int = 0
     submitted_samples: int | None = None
 

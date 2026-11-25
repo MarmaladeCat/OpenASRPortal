@@ -58,7 +58,7 @@ class WorkflowPeers:
         self.requests = []
         self.commits = []
         app = web.Application()
-        app.router.add_get("/v1/deployments", http_capabilities)
+        app.router.add_get("/v1/service", http_capabilities)
         app.router.add_post("/{kind}", self.file)
         app.router.add_get("/{kind}", self.realtime)
         self.server = TestServer(app)

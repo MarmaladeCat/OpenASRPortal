@@ -120,7 +120,7 @@ docker compose logs --tail 50 portal
 ### 2.5 首次管理与最小识别闭环
 
 1. 新数据目录第一次打开 `/admin` 会进入首次设置。设置并确认**至少 12 字符**的管理密码；没有预设 Portal 管理密码。
-2. 登录后进入 **上游 ASR 接入 → 增加服务接入**。以本机 LocalASR 为例：配置 ID 填 `local-main`，显示名称填“本机识别”，提供商选 OpenLocalASR，端点填 `ws://127.0.0.1:10095/api-ws/v1/inference`，模型填实际已激活的名称，上游 Key 填 LocalASR 的 Key。
+2. 登录后进入 **上游 ASR 接入 → 增加服务接入**。以本机 LocalASR 为例：配置 ID 填 `local-main`，显示名称填“本机识别”，提供商选 OpenLocalASR，端点填 `ws://127.0.0.1:10095/api-ws/v1/inference`，上游 Key 填 LocalASR 的 Key。点击查询当前模型与服务，无需填写或选择模型。
 3. 点 **测试上游连接**，根据结果排错，然后 **保存接入配置**。首个档案会成为默认；需要时在卡片点“设为默认”。
 4. 进入 **下游客户端**，填写如“办公电脑 Input”的名称，点 **派生 ASR Key**，复制新 Key。
 5. 在客户端填写 Portal origin 和刚创建的 Key，选择可用档案，录制一句短语并等待稳定定稿。
@@ -158,8 +158,8 @@ LocalASR 未 ready 时先完成其模型准备；Portal 不代替它下载或切
 **OpenLocalASR**
 
 - WebSocket 地址必须是 Portal 运行环境可达的 `/api-ws/v1/inference`，使用 `ws://` 或 `wss://`。
-- “服务端当前模型”填 LocalASR `/v1/models` 中的 active 名称，如 `funasr_sensevoice_small`，不是中文显示标题。
-- 上游 API Key 与 LocalASR 的 `OPENLOCALASR_API_KEY` 一致。改变模型后同步修改档案。
+- “查询当前模型与服务”读取鉴权 `/v1/service`，显示模型、就绪状态、推理类型及实时/文件服务；没有可编辑的模型字段。
+- 上游 API Key 与 LocalASR 的 `OPENLOCALASR_API_KEY` 一致。在 LocalASR 改变模型后，下一轮录音自动跟随；推理准入前切换模型会拒绝旧版本，不会悄然改用新模型。
 - 不提供 Token 计量与会话级个人热词；可用音频时长预算。
 
 **豆包 · 实时语音识别**

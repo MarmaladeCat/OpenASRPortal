@@ -19,11 +19,13 @@ from ..application.meter import SessionMeter
 from ..application.recognition import RecognitionSession
 from ..application.session import Session
 from ..diagnostics import session_tag, span, trace_request
+from ..domain.asr_protocol import describe_error
 from ..domain.config import validate_config
 from ..domain.dictionaries import FORMATS, parse_dictionary
 from ..domain.events import EventStream
 from ..domain.management import contract
 from ..providers.file_audio import RecordingBudget
+from ..providers.localasr_common import discover
 from ..providers.probe import test_connection
 from ..providers.registry import PROVIDERS, definition
 from ..providers.transport import test_proxy
@@ -157,6 +159,7 @@ class Portal:
         self.ui_tickets = {}
         self.setup_challenges = {}
         self.billing_locks = {}
+        self.discovery_slots = asyncio.Semaphore(max_sessions)
 
     def authenticate(self, request, admin=False):
         key = request.headers.get("Authorization", "").removeprefix("Bearer ")
@@ -780,7 +783,7 @@ class Portal:
             self.store.save(profile_id, title, provider, body.get("configuration", {}))
         )
 
-    async def test_profile(self, request):
+    async def requested_profile(self, request):
         self.authenticate(request, admin=True)
         profile = self.store.get(request.match_info["id"])
         if request.can_read_body:
@@ -801,6 +804,22 @@ class Portal:
             }
         if profile is None:
             raise PortalError("PROFILE_NOT_FOUND", "识别配置不存在", 404)
+        return profile
+
+    async def discover_profile(self, request):
+        profile = await self.requested_profile(request)
+        if profile["provider"] not in {"openlocalasr", "openlocalasr_file"}:
+            raise PortalError("INVALID_PROFILE", "此上游不支持服务发现")
+        config = profile["configuration"]
+        try:
+            service = await discover({**config, "_proxy": self.store.proxy.runtime()
+                                      if config.get("useProxy") else None})
+            return web.json_response({"ok": True, "service": service})
+        except Exception as error:
+            return web.json_response({"ok": False, "error": describe_error(error, "OpenLocalASR")})
+
+    async def test_profile(self, request):
+        profile = await self.requested_profile(request)
         provider = self.factory(profile)
         saved = self.store.get(profile["id"]) is not None
         billing_profile = profile["id"] if saved else f"draft:{profile['provider']}:{profile['id']}"
@@ -891,15 +910,9 @@ class Portal:
         ):
             raise PortalError("INVALID_PROFILE", "识别配置 ID 无效")
         request_spec = (profile_id or "", purpose, tuple(sorted(set(required))))
-        for session in self.sessions.values():
-            if request_id and session.owner == owner and session.request_id == request_id:
-                if session.request_spec != request_spec:
-                    raise PortalError("REQUEST_CONFLICT", "clientRequestId 已用于不同的请求参数", 409)
-                if session.ws is not None:
-                    raise PortalError("SESSION_STARTED", "该请求已建立识别连接", 409)
-                return self.session_response(session)
-        if len(self.sessions) >= self.max_sessions:
-            raise PortalError("UPSTREAM_BUSY", "Portal 会话容量已满", 429)
+        existing = self.allocated_session(owner, request_id, request_spec)
+        if existing:
+            return self.session_response(existing)
         if not profile_id:
             profile_id = self.store.settings()["defaultProfileId"]
             if not profile_id:
@@ -922,11 +935,6 @@ class Portal:
         if profile is None:
             raise PortalError("PROFILE_NOT_FOUND", "识别配置不存在", 404)
         capabilities = definition(profile["provider"]).capabilities(profile["configuration"])
-        if (capabilities["limits"]["maxRecordingMs"] < 300000
-                and "effectiveSessionLimits" not in required):
-            raise PortalError("UNSUPPORTED_FEATURE", "此配置要求客户端协商并遵守有效录音上限")
-        if "realtimePreview" in required and capabilities["recognition"]["preview"]["phase"] != "during_capture":
-            raise PortalError("UNSUPPORTED_FEATURE", "此配置不支持录音中实时预览")
         with span("quotaCheck"):
             self.store.usage.check(owner, profile)
         with span("hotwordsSelection"):
@@ -934,6 +942,31 @@ class Portal:
         profile["configuration"]["hotwords"] = [
             {"text": term["text"], "weight": term["weight"]} for term in selection["terms"]
         ]
+        provider = None
+        if profile["provider"] in {"openlocalasr", "openlocalasr_file"}:
+            provider = self.factory(profile)
+            if hasattr(provider, "prepare_session"):
+                # Only discover metadata here; no audio transport or recording is opened.
+                async with self.discovery_slots:
+                    self.authenticate(request)
+                    existing = self.allocated_session(owner, request_id, request_spec)
+                    if existing:
+                        return self.session_response(existing)
+                    try:
+                        capabilities = await provider.prepare_session(capabilities)
+                    except Exception as error:
+                        raise PortalError(getattr(error, "code", "UPSTREAM_ERROR"),
+                                          describe_error(error, "OpenLocalASR"), 502) from None
+                self.authenticate(request)
+                existing = self.allocated_session(owner, request_id, request_spec)
+                if existing:
+                    return self.session_response(existing)
+                self.store.usage.check(owner, profile)
+        if (capabilities["limits"]["maxRecordingMs"] < 300000
+                and "effectiveSessionLimits" not in required):
+            raise PortalError("UNSUPPORTED_FEATURE", "此配置要求客户端协商并遵守有效录音上限")
+        if "realtimePreview" in required and capabilities["recognition"]["preview"]["phase"] != "during_capture":
+            raise PortalError("UNSUPPORTED_FEATURE", "此配置不支持录音中实时预览")
         session = Session(
             secrets.token_urlsafe(18),
             owner,
@@ -944,6 +977,7 @@ class Portal:
         )
         session.stream = EventStream(session.id)
         session.capabilities = capabilities
+        session.provider = provider
         session.limits = capabilities["limits"]
         session.request_spec = request_spec
         session_tag(session.id)
@@ -956,6 +990,18 @@ class Portal:
             self.store.usage.new_session(session.id, owner, profile["id"])
         self.sessions[session.id] = session
         return self.session_response(session)
+
+    def allocated_session(self, owner, request_id, request_spec):
+        for session in self.sessions.values():
+            if request_id and session.owner == owner and session.request_id == request_id:
+                if session.request_spec != request_spec:
+                    raise PortalError("REQUEST_CONFLICT", "clientRequestId 已用于不同的请求参数", 409)
+                if session.ws is not None:
+                    raise PortalError("SESSION_STARTED", "该请求已建立识别连接", 409)
+                return session
+        if len(self.sessions) >= self.max_sessions:
+            raise PortalError("UPSTREAM_BUSY", "Portal 会话容量已满", 429)
+        return None
 
     def session_response(self, session):
         return web.json_response(
@@ -1022,7 +1068,7 @@ class Portal:
             with span("usageActivate"):
                 self.store.usage.activate(session.id)
             with span("providerConstruct"):
-                provider = self.factory(session.profile)
+                provider = session.provider or self.factory(session.profile)
             recognition = RecognitionSession(session, provider, self.store, self.billing_locks,
                                              self.recording_timeout)
 
@@ -1170,6 +1216,7 @@ class Portal:
         for method in ("GET", "PUT", "PATCH", "DELETE"):
             app.router.add_route(method, "/v1/admin/profiles/{id}", self.admin_profile)
         app.router.add_post("/v1/admin/profiles/{id}/test", self.test_profile)
+        app.router.add_post("/v1/admin/profiles/{id}/discover", self.discover_profile)
 
         async def options(request):
             return web.Response(status=204)

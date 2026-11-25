@@ -6,19 +6,19 @@
 
 ## 有效能力快照
 
-`GET /v1/profiles` 包含 `capabilities.recognition` 和 `capabilities.limits`。创建响应与 `session.ready` 重复同一份固定的 `profileId`、`capabilities`、`limits`；配置修改仅影响后续会话。
+`GET /v1/profiles` 包含 `capabilities.recognition` 和 `capabilities.limits`。配置修改仅影响后续会话。所有提供方的创建响应与 `session.ready` 均重复同一份固定 `profileId`、`capabilities`、`limits`。LocalASR 仅在档案列表标记 `capabilities.discoveryPending=true`；HTTP 分配时发现当前服务，在签发 ticket 前固定能力、限制和模型版本并设为 false。WS 初始化复用该发现结果，绑定的模型/版本见 `session.ready.upstreamService.active`。要求 `realtimePreview` 时在分配前验证当前模型能力。文件录音限制不超过已公布的 60 秒上限，创建时仍需协商 `effectiveSessionLimits`。
 
 识别字段：
 
 - `upstreamInput`：`continuous` 或 `complete_recording`。
-- `processingMode`：`online`、`batch`、`online_with_second_pass` 或 `unknown`；不从传输方式推断未知内部算法。
+- `processingMode`：`online`、`batch`、`segmented`、`online_with_second_pass` 或 `unknown`；`segmented` 表示对音频分段做离线推理，不是原生增量解码。不从传输方式推断未知算法。
 - `preview`：`supported` 与 `phase`（`during_capture`、`after_commit`、`after_audio_end`、`none`、`unknown`）。
 - `stability`：`unit`（`token`、`utterance`、`turn`、`recording`）和 `triggers`；结果稳定不代表会话结束。
 - `completion`：`upstream_done`、`http_response`、`sse_done` 或 `committed_items`。
 - `sessionEnd` 为 `audio.end`，`portalSegmentation` 为 `none`。
 - `secondPass`：support 为 `supported` 或 `unknown`，已知 enabled 为布尔值，否则为 null；保留豆包已保存的二遍选项。
 
-保留兼容字段：`partialResults` 表示可能有 partial；`latencyClass=streaming` 表示录音中预览，其他或未知时机使用旧兼容值 `segmented`。`finalization` 描述结果稳定方式，不表示会话自动完成。Portal 不推断 LocalASR 的内部流式策略。
+保留兼容字段：`partialResults` 表示可能有 partial；`latencyClass=streaming` 表示录音中预览，其他或未知时机使用旧兼容值 `segmented`。`finalization` 描述结果稳定方式，不表示会话自动完成。Portal 从当前服务描述读取 LocalASR 策略，不从 WebSocket 猜测。
 
 服务 features 新增 `effectiveSessionLimits`、`recognitionCapabilities`、`realtimePreview`，客户端通过 `requiredFeatures` 协商。`realtimePreview` 必须由选中的配置实际满足。新配置若限制短于 300 秒，必须协商 `effectiveSessionLimits`；旧客户端在创建阶段拒绝，不能任其超长录音。
 
@@ -30,7 +30,7 @@ limits 包含 `maxRecordingMs`、`maxMessageBytes`、`maxQueuedAudioBytes`、`re
 | --- | --- | --- | --- |
 | 豆包 | 持续上传／录音中 | 分句／上游完成 | 300 秒 |
 | 百炼 | 持续上传／录音中 | 分句／上游完成 | 300 秒 |
-| LocalASR WS | 持续上传／时机未知 | 分句／上游完成 | 300 秒 |
+| LocalASR WS | 持续上传／按当前模型发现预览能力 | 分句／上游完成 | 300 秒 |
 | Soniox | 持续上传／录音中 | 稳定 token／上游完成 | 300 秒 |
 | Boson | 持续上传／无预览 | 手动轮次／匹配结果完成 | 300 秒 |
 | LocalASR HTTP | 完整录音／无预览 | 整轮／完整 JSON | 60 秒 |

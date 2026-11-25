@@ -75,8 +75,7 @@ def provider_defaults(name):
                 "prompt": "", "languages": "",
                 **({"responseMode": "json"} if name == OPENAI_FILE else {"delay": ""})}
     if name == LOCAL_FILE_MODEL:
-        return {"endpoint": "http://127.0.0.1:10095" + LOCAL_FILE_PATH,
-                "model": "funasr_sensevoice_small"}
+        return {"endpoint": "http://127.0.0.1:10095" + LOCAL_FILE_PATH}
     if name == SONIOX_MODEL:
         return {"endpoint": SONIOX_ENDPOINT, "model": SONIOX_ASR_MODEL,
                 "language": "zh,en", "endpointDetection": False, "endpointDelayMs": 2000}
@@ -89,7 +88,6 @@ def provider_defaults(name):
     if name == LOCAL_ASR_MODEL:
         return {
             "endpoint": "ws://127.0.0.1:10095/api-ws/v1/inference",
-            "model": "funasr_sensevoice_small",
         }
     if name == BAILIAN_MODEL:
         return {
@@ -106,6 +104,8 @@ def provider_defaults(name):
 def migrate_config(name, config):
     """Upgrade stored profiles without changing credentials or valid preferences."""
     config = dict(config)
+    if name in (LOCAL_ASR_MODEL, LOCAL_FILE_MODEL):
+        config.pop("model", None)
     if name == DOUBAO_MODEL:
         silence = config.get("silenceMs")
         # Only migrate the formerly accepted range; new patches remain strict.
@@ -205,10 +205,6 @@ def validate_config(name, patch, previous=None):
             valid = False
         if not valid:
             raise ValueError("请填写 OpenLocalASR 对应识别接口的完整地址")
-        if not isinstance(config["model"], str) or not re.fullmatch(
-            r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", config["model"]
-        ):
-            raise ValueError("请填写远程服务当前启用的模型名称")
         return config
     if name == BAILIAN_MODEL:
         endpoint = config["endpoint"]

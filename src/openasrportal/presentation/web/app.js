@@ -1332,6 +1332,70 @@ function renderFields(
     container.append(label);
     entries.set(definition.key, { input, definition });
   }
+  if (['openlocalasr', 'openlocalasr_file'].includes(providerId)) {
+    const info = document.createElement('div');
+    info.className = 'localasr-service';
+    const hint = document.createElement('p');
+    hint.textContent = '自动使用 LocalASR 当前启用模型；请在 LocalASR 管理页切换模型。';
+    const query = document.createElement('button');
+    query.type = 'button';
+    query.textContent = '查询当前模型与服务';
+    const output = document.createElement('div');
+    output.className = 'service-result';
+    output.setAttribute('role', 'status');
+    const clear = () => {
+      output.replaceChildren();
+      output.dataset.state = '';
+    };
+    for (const { input } of entries.values()) input.addEventListener('input', clear);
+    query.onclick = async () => {
+      for (const { input } of entries.values()) if (!input.reportValidity()) return;
+      const form = container.closest('form');
+      const value = profileBody(entries, form.querySelector('input[pattern]'),
+        form.querySelector('input[maxlength="200"]'), { value: providerId });
+      const inputs = [...form.querySelectorAll('input, select, button')];
+      const disabled = inputs.map(input => input.disabled);
+      inputs.forEach(input => { input.disabled = true; });
+      panelStatus(output, '查询中…', 'pending');
+      try {
+        const result = await request(
+          `/v1/admin/profiles/${encodeURIComponent(value.id || 'draft')}/discover`, 'POST', value);
+        if (!result.ok) throw new Error(result.error);
+        const service = result.service;
+        const active = service.active;
+        const states = { ready: '就绪', loading: '加载中', preparing: '准备中',
+          error: '服务错误', draining: '排空中', unconfigured: '未配置模型' };
+        const types = { native_streaming: '原生流式识别', offline_segments: '离线分段识别' };
+        output.replaceChildren();
+        const line = (label, value, user = false) => {
+          const row = document.createElement('p');
+          const name = document.createElement('span');
+          name.textContent = label;
+          const content = user ? userText(value) : document.createElement('span');
+          if (!user) content.textContent = value;
+          row.append(name, ': ', content);
+          output.append(row);
+        };
+        line('服务状态', states[service.status]);
+        line('服务端当前模型', active?.model || '—', true);
+        line('当前部署', active?.name || '—', true);
+        if (active) {
+          line('识别类型', types[active.capabilities.inference]);
+          const modes = { realtime: '实时音频上传', file: '完整文件转写' };
+          for (const mode of active.capabilities.inputs) line('可用服务', modes[mode]);
+        }
+        line('此接入工作流', providerId === 'openlocalasr_file' ? '完整文件转写' : '实时音频上传');
+        line('模型选择', '由 LocalASR 决定');
+        output.dataset.state = service.status === 'ready' ? 'success' : 'warning';
+      } catch (error) {
+        panelStatus(output, error.message, 'error');
+      } finally {
+        inputs.forEach((input, index) => { input.disabled = disabled[index]; });
+      }
+    };
+    info.append(hint, query, output);
+    container.append(info);
+  }
 }
 function body() {
   return profileBody(fields, byId('profile-id'), byId('profile-title'), byId('provider'));

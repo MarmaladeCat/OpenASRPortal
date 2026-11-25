@@ -28,7 +28,7 @@ class FakeProvider(StreamingProvider):
         await self.queue.put(([ProviderEvent("sentence:0", 0, 1, "错误预览", start_ms=0, end_ms=100)], False))
 
     async def send_audio(self, data, last=False):
-        if last and self.profile["configuration"].get("model") != "never_finish":
+        if last and self.profile.get("title") != "不定稿":
             await self.queue.put(([ProviderEvent("sentence:0", 0, 2, "最终文本。", True, 0, 500)], True))
 
     async def receive(self):
@@ -169,7 +169,7 @@ class PortalTests(unittest.IsolatedAsyncioTestCase):
         ) as response:
             self.assertEqual(response.status, 200)
         self.assertEqual(self.store.get("local")["configuration"]["apiKey"], "upstream-secret")
-        self.assertEqual(Store(self.temp.name).get("local")["configuration"]["model"], "other")
+        self.assertNotIn("model", Store(self.temp.name).get("local")["configuration"])
 
     async def test_default_resolution_explicit_override_and_session_snapshot(self):
         self.store.save("cloud", "云端配置", "doubao_realtime", {"apiKey": "cloud-secret"})
@@ -223,11 +223,11 @@ class PortalTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_cancel_does_not_close_other_session_or_share_snapshot(self):
         first = await self.create()
-        self.store.save("local", "新配置", "openlocalasr", {"model": "new-model"})
+        self.store.save("local", "新配置", "openlocalasr", {"apiKey": "new-key"})
         second = await self.create()
         self.assertNotEqual(
-            self.portal.sessions[first["sessionId"]].profile["configuration"]["model"],
-            self.portal.sessions[second["sessionId"]].profile["configuration"]["model"],
+            self.portal.sessions[first["sessionId"]].profile["configuration"]["apiKey"],
+            self.portal.sessions[second["sessionId"]].profile["configuration"]["apiKey"],
         )
         one, two = await self.ws(first), await self.ws(second)
         for socket in (one, two):
@@ -427,13 +427,13 @@ class PortalTests(unittest.IsolatedAsyncioTestCase):
     async def test_failed_websocket_upgrade_releases_capacity_and_finishes_usage(self):
         self.portal.max_sessions = 1
         session = await self.create()
-        with patch.object(
+        with patch.object(FakeProvider, "open", AsyncMock()) as opened, patch.object(
             web.WebSocketResponse, "prepare", AsyncMock(side_effect=ConnectionResetError("lost"))
         ):
             with self.assertRaises(WSServerHandshakeError):
                 await self.ws(session)
         self.assertNotIn(session["sessionId"], self.portal.sessions)
-        self.assertFalse(self.providers)
+        opened.assert_not_awaited()
         with self.store.connection() as db:
             row = db.execute(
                 "SELECT * FROM usage_sessions WHERE id=?", (session["sessionId"],)
@@ -561,7 +561,8 @@ class PortalTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(response.status, 200)
             self.assertTrue((await response.json())["ok"])
         self.assertIsNone(self.store.get("unsaved"))
-        self.assertEqual(self.providers[-1].profile["configuration"]["model"], "draft-model")
+        self.assertNotIn("model", self.providers[-1].profile["configuration"])
+        self.assertEqual(self.providers[-1].profile["configuration"]["apiKey"], "draft-key")
         self.assertTrue(self.providers[-1].closed)
 
 

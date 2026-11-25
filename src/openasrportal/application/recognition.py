@@ -173,6 +173,8 @@ class RecognitionSession:
             finalizeTimeoutMs=session.limits["finalizeTimeoutMs"], hotwords=session.hotword_selection,
             **({"upstreamModel": self.provider.localasr_capabilities}
                if hasattr(self.provider, "localasr_capabilities") else {}),
+            **({"upstreamService": self.provider.localasr_service}
+               if hasattr(self.provider, "localasr_service") else {}),
         )
         mark("readySent")
         checkpoint("ready")

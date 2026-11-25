@@ -15,7 +15,8 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ws.request_headers["Authorization"], "Bearer test-key")
             request = json.loads(await ws.recv())
             self.assertEqual(request["header"]["action"], "run-task")
-            self.assertEqual(request["payload"]["model"], "funasr_sensevoice_small")
+            self.assertNotIn("model", request["payload"])
+            self.assertEqual(request["payload"]["expected_revision"], "fixture-revision")
             task = request["header"]["task_id"]
 
             async def send(kind, sentence=None):
@@ -68,12 +69,12 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
             {},
             {"apiKey": "key", "endpoint": "http://localhost/"},
             {"apiKey": "key", "endpoint": "ws://user:secret@localhost/api-ws/v1/inference"},
-            {"apiKey": "key", "model": "../weights"},
         ):
             with self.assertRaises(ValueError):
                 validate_config("openlocalasr", patch)
         config = validate_config("openlocalasr", {"apiKey": "key"})
         self.assertEqual(config["endpoint"], "ws://127.0.0.1:10095/api-ws/v1/inference")
+        self.assertNotIn("model", config)
 
     async def test_task_mismatch_is_not_accepted(self):
         provider = DashScopeProvider({})

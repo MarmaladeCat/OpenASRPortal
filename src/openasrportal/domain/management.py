@@ -18,7 +18,6 @@ def contract():
             "OpenLocalASR · 本地语音识别",
             [
                 field("endpoint", "WebSocket 地址", required=True),
-                field("model", "服务端当前模型", required=True),
                 secret,
             ],
         ),
@@ -27,7 +26,6 @@ def contract():
             "OpenLocalASR · 完整录音文件",
             [
                 field("endpoint", "HTTP WAV 地址", required=True),
-                field("model", "服务端当前模型", required=True),
                 secret,
             ],
         ),
@@ -148,6 +146,7 @@ def contract():
         "version": 1,
         "providers": providers,
         "profilesPath": "/v1/admin/profiles",
+        "profileDiscoveryPath": "/v1/admin/profiles/{id}/discover",
         "settingsPath": "/v1/admin/settings",
         "proxyTestPath": "/v1/admin/proxy/test",
         "asrKeysPath": "/v1/admin/asr-keys",

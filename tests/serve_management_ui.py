@@ -7,7 +7,9 @@ import tempfile
 from pathlib import Path
 
 from aiohttp import web
+from aiohttp.test_utils import TestServer
 from support_auth import portal_for_tests as Portal
+from support_localasr import http_capabilities
 from test_portal import FakeProvider
 
 from openasrportal.domain.provider_usage import UsageUpdate
@@ -41,15 +43,21 @@ async def main():
         await runner.setup()
         site = web.TCPSite(runner, "127.0.0.1", args.port)
         await site.start()
+        upstream_app = web.Application()
+        upstream_app.router.add_get("/v1/service", http_capabilities)
+        upstream = TestServer(upstream_app)
+        await upstream.start_server()
         print(
             json.dumps(
-                {"url": "http://127.0.0.1:" + str(site._server.sockets[0].getsockname()[1])}
+                {"url": "http://127.0.0.1:" + str(site._server.sockets[0].getsockname()[1]),
+                 "localasr": str(upstream.make_url("/api-ws/v1/inference")).replace("http:", "ws:")}
             ),
             flush=True,
         )
         try:
             await asyncio.Event().wait()
         finally:
+            await upstream.close()
             await runner.cleanup()
 
 

@@ -14,6 +14,8 @@ Portal 是协议与权限边界：下游只看到统一识别会话，上游细�
 
 创建时验证 ASR Key、音频、档案、额度与容量，固定提供商配置和热词快照，签发短期一次性 ticket。WS 消费 ticket 后连接上游，ready 后允许 PCM；正常结束 flush 尾部音频并等待定稿，取消和错误进入独立终态。
 
+LocalASR 分配先在并发限制内发现当前服务，再复查鉴权、幂等、额度与容量。会话保留已准备的适配器元数据：WS 使用相同模型版本打开传输，原样重复分配时的能力与限制。发现失败不创建租约或音频连接。
+
 `providers/registry.py` 独立于 legacy bridge 定义构造器、能力和有效限制；`application/recognition.py` 管理接收、排空、定稿、取消、预算和清理。适配器按 wire 协议生成带身份、音频顺序和稳定性的类型化 `ProviderEvent`；`domain/transcript.py` 校验修订与连续稳定前缀，`domain/events.py` 投影为有序 `seq/utteranceId/revision`。partial 整体替换尾部，final 不可变，finished 统计公共发布单位。默认档案影响下一会话；活动文本不跨模型拼接。额度、停用、撤销仍实时检查。
 
 持续上传适配器实现 open/write/finish/receive/close；`finish_input()` 包括内部队列排空与真实 commit 写出。`BufferedFileProvider` 有界预留源 PCM，end 后仅请求一次 JSON/SSE HTTP；固定长度 body 的最后字节写入并 drain，与结果完成独立。零音频及提交前取消不产生文件请求。目前未实现持久异步 job 或轮询适配器。见[识别契约](recognition-contract.zh-CN.md)。
