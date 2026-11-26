@@ -17,6 +17,7 @@ from openasrportal.domain.transcript import ProviderEvent
 from openasrportal.domain.config import validate_config
 from openasrportal.domain.hotwords import DEFAULTS, select_terms, validate_settings
 from openasrportal.providers.bailian_asr import BailianProvider
+from openasrportal.providers.doubao_asr import DoubaoProvider
 from openasrportal.storage.store import Store
 
 RESULTS = Path(__file__).resolve().parents[1] / "test-results"
@@ -135,6 +136,10 @@ class HotwordStoreTests(unittest.TestCase):
 
 
 class LearningProvider(FakeProvider):
+    # Cold dictionary initialization and SQLite learning run in this journey.
+    # The one-second FakeProvider budget is only for isolated timeout tests.
+    finish_timeout = DoubaoProvider.finish_timeout
+
     async def send_audio(self, data, last=False):
         if last:
             raw = ProviderEvent("sentence:0", 0, 2, "麒麟 Kubernetes Kubernetes", True, 0, 500)
@@ -222,7 +227,9 @@ class HotwordAPITests(unittest.IsolatedAsyncioTestCase):
         await socket.send_bytes(bytes(2))
         await socket.send_json({"type": "audio.end"})
         self.assertEqual((await socket.receive_json())["type"], "transcript.final")
-        self.assertEqual((await socket.receive_json())["finalCount"], 1)
+        finished = await socket.receive_json()
+        self.assertEqual(finished["type"], "session.finished", finished)
+        self.assertEqual(finished["finalCount"], 1)
         await socket.close()
         _, listing = await self.request("GET")
         self.assertEqual(
