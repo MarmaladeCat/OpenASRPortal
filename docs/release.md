@@ -6,6 +6,8 @@ Product/package versions are 1.2.1; client and management protocols remain v1. D
 
 ## Capabilities
 
+- [DeepSeek Speech to Text](deepseek-api-setup.md) with API-key authentication, optional global proxy, one complete WAV upload after stopping and a negotiated 120-second limit. Input consumes the profile through v1; automatic language detection, duration quotas, no live preview or session hotwords.
+
 - LocalASR profiles follow the server's active model without a model selector. Read-only service discovery
   shows readiness, model, native-streaming/segmented inference and file/realtime services. HTTP allocation
   freezes discovered capabilities and limits, repeated at ready; revision guards reject intervening model changes without replaying audio.

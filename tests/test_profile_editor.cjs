@@ -328,6 +328,33 @@ async function run() {
     await wait('document.querySelector("#profiles .editing") === null');
     assert.equal(await js('window.profileWrites.at(-1).configuration.apiKey'), undefined);
   }
+  await js(`document.getElementById('new').click();
+    document.getElementById('provider').value='deepseek_asr';
+    document.getElementById('provider').dispatchEvent(new Event('change'));
+    document.getElementById('profile-id').value='deepseek';
+    document.getElementById('profile-title').value='DeepSeek 测试';
+    ${secret}.value='fictional-deepseek-key';`);
+  assert.equal(await js('document.querySelector("#fields [name=endpoint]").value'),
+    'https://api.deepseek.com/v1/tools/asr');
+  assert.equal(await js('document.querySelector("#fields [name=endpoint]").readOnly'), true);
+  for (const name of ['model', 'language', 'prompt', 'responseMode'])
+    assert.equal(await js(`document.querySelector('#fields [name=${name}]') === null`), true);
+  await require('./language_ui.cjs').language(window, 'zh-CN');
+  assert.ok(await js('document.getElementById("fields").textContent.includes("单次最长 120 秒")'));
+  await require('./language_ui.cjs').language(window, 'en');
+  assert.ok(await js('document.getElementById("fields").textContent.includes("up to 120 seconds")'));
+  assert.equal(await js(`${secret}.value`), 'fictional-deepseek-key');
+  await js(`document.getElementById('form').requestSubmit();`);
+  const deepseekCard = `document.querySelector('#profiles article[data-id="deepseek"]')`;
+  await wait(`${deepseekCard} !== null`);
+  assert.ok(await js(`${deepseekCard}.textContent.includes('Recording limit: 120 s')`));
+  assert.ok(await js(`${deepseekCard}.textContent.includes('Recognition after stopping')`));
+  await js(`${deepseekCard}.querySelector('.profile-edit').click();`);
+  assert.equal(await js(`${inlineSecret}.value`), '');
+  assert.equal(await js(`${inlineSecret}.required`), false);
+  await js(`${editing}.requestSubmit();`);
+  await wait('document.querySelector("#profiles .editing") === null');
+  assert.equal(await js('window.profileWrites.at(-1).configuration.apiKey'), undefined);
   for (const provider of ['openlocalasr', 'openlocalasr_file']) {
     const endpoint = provider === 'openlocalasr' ? ready.localasr :
       ready.localasr.replace('ws:', 'http:').replace('/api-ws/v1/inference',

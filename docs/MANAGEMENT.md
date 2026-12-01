@@ -45,6 +45,8 @@ id is immutable, up to 100 characters, allowing letters/digits/underscore/hyphen
 
 ## Descriptive contract
 
+Provider `deepseek_asr` exposes `apiKey`, fixed `endpoint` (`https://api.deepseek.com/v1/tools/asr`), and `useProxy`. It has no model/language/prompt fields. It advertises complete-recording recognition with no preview, a 120000 ms limit, duration quotas and no session hotwords. See [DeepSeek setup](deepseek-api-setup.md).
+
 Provider `boson_realtime` exposes `apiKey`, fixed `endpoint` (`wss://api.boson.ai/v1/realtime`), fixed `model` (`higgs-stt-3.1`), and `language` (`auto` or two lowercase letters). Legacy `silenceMs` is removed; full audio commits at recording end. It supports duration quotas, not token quotas or session hotwords. See [setup](boson-api-setup.md).
 
 GET contract returns:

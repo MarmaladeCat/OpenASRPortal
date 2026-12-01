@@ -1,47 +1,16 @@
 """One complete WAV upload, JSON or post-upload SSE transcription."""
 
-import asyncio
 import uuid
 
 import aiohttp
-from aiohttp.payload import Payload
 
 from ..domain.asr_protocol import ProviderError
 from ..domain.transcript import MAX_TEXT, ResultEmitter, protocol_error
 from . import sse
 from .buffered_file import BufferedFileProvider
+from .file_audio import MultipartWav
 from .openai_common import context, parse, usage
 from .transport import http_options
-
-
-class MultipartWav(Payload):
-    def __init__(self, recording, fields):
-        boundary = uuid.uuid4().hex
-        super().__init__(None, content_type="multipart/form-data; boundary=" + boundary)
-        self.recording = recording
-        pieces = []
-        for key, value in fields.items():
-            for item in value if isinstance(value, list) else [value]:
-                name = key + "[]" if isinstance(value, list) else key
-                pieces.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{item}\r\n')
-        pieces.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="recording.wav"'
-                      '\r\nContent-Type: audio/wav\r\n\r\n')
-        self.prefix = "".join(pieces).encode()
-        self.suffix = f"\r\n--{boundary}--\r\n".encode()
-        self._size = len(self.prefix) + recording.size + 44 + len(self.suffix)
-        self.submitted = asyncio.Event()
-
-    def decode(self, encoding="utf-8", errors="strict"):
-        raise TypeError("An audio multipart body cannot be decoded as text")
-
-    async def write(self, writer):
-        await writer.write(self.prefix)
-        for chunk in self.recording.wav():
-            await writer.write(chunk)
-        await writer.write(self.suffix)
-        await writer.drain()
-        self.submitted.set()
-        self.recording.close()
 
 
 class OpenAIFileProvider(BufferedFileProvider):

@@ -191,6 +191,12 @@ LocalASR 未 ready 时先完成其模型准备；Portal 不代替它下载或切
 - 语种可选自动或语言提示；默认关闭端点检测。最大端点延迟（500–3000 ms，默认 2000）仅开启检测时生效。
 - 真实 partial、默认停止后定稿及上下文热词。使用音频时长配额；Soniox 云端另按连接时长计费。见 [Soniox 开通](soniox-api-setup.zh-CN.md)。
 
+**DeepSeek · 语音识别**
+
+- 填写 DeepSeek API Key，官方 `/v1/tools/asr` 地址为只读。
+- 停止后一次上传完整 WAV，单次最长 120 秒，自动识别语种，没有录音中预览或会话热词。
+- 使用时长额度；Input 沿用 Portal 连接并遵守协商上限。详见 [DeepSeek 接入](deepseek-api-setup.zh-CN.md)。
+
 ### 3.5 下游客户端：派发、查看、撤销
 
 建议以使用者或需单独核算的设备命名 Key。派生后将 Portal origin 和 Key 一起交给使用者；没有必要交出管理密码和提供商 Key。

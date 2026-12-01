@@ -229,6 +229,11 @@ export const dynamicMessages = {
   'OpenLocalASR · 完整录音文件': 'OpenLocalASR · Complete recording',
   'HTTP WAV 地址': 'HTTP WAV endpoint',
   'OpenAI · 完整录音文件': 'OpenAI · Complete recording',
+  'DeepSeek · 语音识别': 'DeepSeek · Speech recognition',
+  '自动识别语种；单次最长 120 秒，停止录音后返回完整文字，不支持热词。':
+    'Automatic language detection; up to 120 seconds per recording. Complete text after stopping; no hotwords.',
+  'DeepSeek ASR 接口不支持会话级热词增强':
+    'The DeepSeek ASR API does not support session hotwords',
   'OpenAI · Realtime 转写': 'OpenAI · Realtime transcription',
   官方转写地址: 'Official transcription endpoint',
   文件响应模式: 'File response mode',

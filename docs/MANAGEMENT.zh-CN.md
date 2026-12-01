@@ -54,6 +54,8 @@ provider 和 endpoint 不要求唯一；同一端点的多个账号以不同 id 
 
 ## 描述契约
 
+提供方 `deepseek_asr` 暴露 `apiKey`、固定 `endpoint`（`https://api.deepseek.com/v1/tools/asr`）及 `useProxy`，没有模型、语种或提示字段。能力为完整录音识别、无预览、120000 毫秒上限、时长配额，不支持会话热词。见 [DeepSeek 接入](deepseek-api-setup.zh-CN.md)。
+
 GET contract 返回：
 
 ```json

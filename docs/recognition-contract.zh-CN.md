@@ -34,6 +34,7 @@ limits 包含 `maxRecordingMs`、`maxMessageBytes`、`maxQueuedAudioBytes`、`re
 | Soniox | 持续上传／录音中 | 稳定 token／上游完成 | 300 秒 |
 | Boson | 持续上传／无预览 | 手动轮次／匹配结果完成 | 300 秒 |
 | LocalASR HTTP | 完整录音／无预览 | 整轮／完整 JSON | 60 秒 |
+| DeepSeek ASR | 完整录音／无预览 | 整轮／完整 JSON | 120 秒 |
 | OpenAI 文件 JSON | 完整录音／无预览 | 整轮／完整 JSON | 300 秒 |
 | OpenAI 文件 SSE | 完整录音／停录后 | 整轮／SSE done | 300 秒 |
 | OpenAI live | 持续上传／录音中 | 手动轮次／匹配结果完成 | 300 秒 |

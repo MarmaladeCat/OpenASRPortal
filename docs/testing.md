@@ -22,6 +22,8 @@ setup creates Python tests in `.cache/functional/`, product desktop dependencies
 
 ## Required coverage
 
+DeepSeek checks use synthetic multipart/WAV peers: only the `file` field and Bearer key, one complete request after end, upload-drain receipt, the 120-second boundary with WAV below 8 MiB, valid empty transcripts, invalid/oversized responses, status classification, no redirect/retry, cancellation and cache release. Public v1 checks cover frozen limits, older-client rejection, quota truncation and no request for empty/pre-submit-cancelled recordings. The bilingual profile UI covers key retention, fixed endpoint, no model/language fields and the timing/limit labels. The separate-process Input contract probe includes the actual DeepSeek adapter against this fixture. These checks do not establish real cloud accuracy; separately use a temporary DeepSeek key and public Chinese/English speech, recording timing and supplier billing under test-results/.
+
 LocalASR integration covers authenticated active-service discovery over the selected direct/proxy route,
 missing/invalid descriptors, unready models, model-specific hotword modes, unweighted HTTP/WS forwarding, count/byte
 budgets and omitted terms. Discovery precedes audio acceptance. `test_localasr_capabilities` uses a

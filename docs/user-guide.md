@@ -191,6 +191,12 @@ Shows profile count, valid key count, and upstream/downstream relationships. Con
 - Language `auto` or language hints; endpoint detection defaults off. Maximum endpoint delay (500–3000 ms, default 2000) applies only when detection is enabled.
 - Real partials, final on stop by default, and context hotwords. Use audio-duration quotas; Soniox bills connection duration separately. See [Soniox setup](soniox-api-setup.md).
 
+**DeepSeek · Speech recognition**
+
+- Enter a DeepSeek API key; the official `/v1/tools/asr` endpoint is read-only.
+- One complete WAV upload after stopping, up to 120 seconds, with automatic language detection and no live preview or session hotwords.
+- Use duration quotas. Input follows the negotiated limit through its existing Portal connection. See [DeepSeek setup](deepseek-api-setup.md).
+
 ### 3.5 Client keys: issue, reveal, revoke
 
 Name keys by user or separately metered device. Give users Portal origin/key, not admin/provider credentials.

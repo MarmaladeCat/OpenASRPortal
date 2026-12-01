@@ -34,6 +34,7 @@ Limits contain `maxRecordingMs`, `maxMessageBytes`, `maxQueuedAudioBytes`, `read
 | Soniox | continuous / during capture | stable tokens / upstream done | 300 s |
 | Boson | continuous / no preview | manual turn / matching completion | 300 s |
 | LocalASR HTTP | complete recording / no preview | recording / full JSON | 60 s |
+| DeepSeek ASR | complete recording / no preview | recording / full JSON | 120 s |
 | OpenAI file JSON | complete recording / no preview | recording / full JSON | 300 s |
 | OpenAI file SSE | complete recording / after audio end | recording / SSE done | 300 s |
 | OpenAI live | continuous / during capture | manual turn / matching completion | 300 s |

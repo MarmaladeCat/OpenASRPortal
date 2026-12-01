@@ -101,6 +101,15 @@ def contract():
                 ),
             ],
         ),
+        (
+            "deepseek_asr",
+            "DeepSeek · 语音识别",
+            [
+                field("endpoint", "官方转写地址", readOnly=True,
+                      description="自动识别语种；单次最长 120 秒，停止录音后返回完整文字，不支持热词。"),
+                secret,
+            ],
+        ),
     ]
     providers = []
     for name, title, options in (

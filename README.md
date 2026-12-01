@@ -12,6 +12,7 @@ For system-wide dictation, use [OpenASRInput](https://github.com/MarmaladeCat/Op
 - **Cloud API setup:** [Doubao Speech](docs/doubao-api-setup.md), [Bailian streaming](docs/bailian-api-setup.md), [Soniox real-time STT](docs/soniox-api-setup.md), and [Boson AI Higgs STT](docs/boson-api-setup.md): activate services, create keys, and connect them to Portal.
 - **Local recognition:** [Connect OpenLocalASR](docs/localasr-setup.md): prepare the active model, service key, network address, and Portal upstream card.
 - **OpenAI transcription:** [file JSON/SSE and Realtime setup](docs/openai-api-setup.md); compare [preview timing, limits, and ordered results](docs/recognition-contract.md).
+- **DeepSeek speech recognition:** [API key setup and Input connection](docs/deepseek-api-setup.md), complete text after stopping, up to 120 seconds.
 - **Client development:** [recognition and personal hotwords API v1](docs/API.md).
 - **Python quick start:** [copyable client and protocol guarantees](docs/python-client.md).
 - **Management tools:** [management protocol v1](docs/MANAGEMENT.md), including authentication, public dictionaries, and metering.

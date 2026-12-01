@@ -18,6 +18,7 @@ PCM = b"\x01\x00" * 3200
 WORKFLOWS = {
     "ordered": ("bailian_qwen_asr", {}),
     "local-file": ("openlocalasr_file", {}),
+    "deepseek": ("deepseek_asr", {}),
     "file-json": ("openai_file", {"responseMode": "json"}),
     "file-sse": ("openai_file", {"responseMode": "sse"}),
     "realtime": ("openai_realtime", {}),
@@ -71,7 +72,11 @@ class WorkflowPeers:
             raw = io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))
         else:
             form = await request.post()
-            assert form["model"] == "gpt-transcribe"
+            if kind == "deepseek":
+                assert set(form) == {"file"}
+                assert request.headers["Authorization"] == "Bearer fictional"
+            else:
+                assert form["model"] == "gpt-transcribe"
             raw = form["file"].file
         with wave.open(raw, "rb") as audio:
             assert (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) == (16000, 1, 2)
@@ -79,6 +84,8 @@ class WorkflowPeers:
         self.requests.append(kind)
         if kind == "local-file":
             return web.json_response({"request_id": "local-file", "output": {"text": TEXT}})
+        if kind == "deepseek":
+            return web.json_response({"request_id": "deepseek", "text": TEXT, "duration_ms": 200})
         usage = {"type": "tokens", "total_tokens": 4, "input_tokens": 3, "output_tokens": 1}
         if kind == "file-json":
             return web.json_response({"text": TEXT, "usage": usage})
@@ -136,5 +143,5 @@ class WorkflowPeers:
         return PROVIDERS[profile["provider"]]({**profile["configuration"], "endpoint": endpoint})
 
     def verify(self):
-        assert sorted(self.requests) == ["file-json", "file-sse", "local-file"], self.requests
+        assert sorted(self.requests) == ["deepseek", "file-json", "file-sse", "local-file"], self.requests
         assert sorted(self.commits) == ["commit", "realtime"], self.commits

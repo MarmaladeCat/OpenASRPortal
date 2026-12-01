@@ -7,6 +7,7 @@ from ..domain.hotwords import capability
 from .bailian_asr import BailianProvider
 from .boson_asr import BosonProvider
 from .dashscope_asr import DashScopeProvider
+from .deepseek_asr import DeepSeekProvider
 from .doubao_asr import DoubaoProvider
 from .localasr_file import LocalASRFileProvider
 from .openai_file import OpenAIFileProvider
@@ -88,6 +89,8 @@ DEFINITIONS = {item.name: item for item in (
                        "turn", ("audio_end",), "committed_items"),
     ProviderDefinition("openai_file", OpenAIFileProvider, "batch", "none",
                        "recording", ("audio_end",), "http_response", "complete_recording"),
+    ProviderDefinition("deepseek_asr", DeepSeekProvider, "batch", "none",
+                       "recording", ("audio_end",), "http_response", "complete_recording", 120000),
     ProviderDefinition("openai_realtime", OpenAIRealtimeProvider, "unknown", "during_capture",
                        "turn", ("client_commit",), "committed_items"),
 )}

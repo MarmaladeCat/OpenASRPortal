@@ -53,6 +53,8 @@ LOCAL_FILE_MODEL = "openlocalasr_file"
 LOCAL_FILE_PATH = "/api/v1/services/aigc/multimodal-generation/generation"
 OPENAI_FILE = "openai_file"
 OPENAI_REALTIME = "openai_realtime"
+DEEPSEEK_MODEL = "deepseek_asr"
+DEEPSEEK_ENDPOINT = "https://api.deepseek.com/v1/tools/asr"
 BOSON_MODEL = "boson_realtime"
 BOSON_ENDPOINT = "wss://api.boson.ai/v1/realtime"
 BOSON_ASR_MODEL = "higgs-stt-3.1"
@@ -60,7 +62,7 @@ SONIOX_MODEL = "soniox_realtime"
 SONIOX_ENDPOINT = "wss://stt-rt.soniox.com/transcribe-websocket"
 SONIOX_ASR_MODEL = "stt-rt-v6"
 REMOTE_MODELS = {DOUBAO_MODEL, BAILIAN_MODEL, LOCAL_ASR_MODEL, LOCAL_FILE_MODEL, BOSON_MODEL, SONIOX_MODEL,
-                 OPENAI_FILE, OPENAI_REALTIME}
+                 OPENAI_FILE, OPENAI_REALTIME, DEEPSEEK_MODEL}
 
 
 def config_defaults(name):
@@ -68,6 +70,8 @@ def config_defaults(name):
 
 
 def provider_defaults(name):
+    if name == DEEPSEEK_MODEL:
+        return {"endpoint": DEEPSEEK_ENDPOINT}
     if name in (OPENAI_FILE, OPENAI_REALTIME):
         return {"endpoint": "https://api.openai.com/v1/audio/transcriptions" if name == OPENAI_FILE else
                 "wss://api.openai.com/v1/realtime?intent=transcription",
@@ -148,6 +152,10 @@ def validate_config(name, patch, previous=None):
     config["apiKey"] = key.strip()
     if type(config["useProxy"]) is not bool:
         raise ValueError("使用代理选项必须为布尔值")
+    if name == DEEPSEEK_MODEL:
+        if config["endpoint"] != DEEPSEEK_ENDPOINT:
+            raise ValueError("请使用 DeepSeek 官方语音识别端点")
+        return config
     if name in (OPENAI_FILE, OPENAI_REALTIME):
         if config["endpoint"] != defaults["endpoint"]:
             raise ValueError("请使用 OpenAI 官方转写端点")

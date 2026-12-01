@@ -49,7 +49,7 @@ class ManagementTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             {provider["id"] for provider in descriptor["providers"]},
             {"openlocalasr", "openlocalasr_file", "doubao_realtime", "bailian_qwen_asr",
-             "boson_realtime", "soniox_realtime", "openai_file", "openai_realtime"},
+         "boson_realtime", "soniox_realtime", "openai_file", "openai_realtime", "deepseek_asr"},
         )
         body = {
             "id": "local",

@@ -1,5 +1,8 @@
 export const errorMessages = {
   '请使用 OpenAI 官方转写端点': 'Use the official OpenAI transcription endpoint',
+  '请使用 DeepSeek 官方语音识别端点': 'Use the official DeepSeek speech recognition endpoint',
+  'DeepSeek 音频文件超过 8 MiB 上限': 'The DeepSeek audio file exceeds the 8 MiB limit',
+  'DeepSeek 上传或识别超时，请稍后重试': 'DeepSeek upload or recognition timed out. Try again later.',
   '此 OpenAI 工作流不支持该模型': 'This OpenAI workflow does not support that model',
   '转写提示最多 4096 字符': 'Transcription prompts allow up to 4,096 characters',
   '语种须为空或逗号分隔的小写语言代码': 'Leave languages empty or enter comma-separated lowercase language codes',

@@ -70,6 +70,8 @@ def validate_settings(patch, previous):
 
 
 def capability(provider):
+    if provider == "deepseek_asr":
+        return {"supported": False, "mode": "none", "note": "DeepSeek ASR 接口不支持会话级热词增强"}
     if provider in {"openlocalasr", "openlocalasr_file"}:
         return {"supported": True, "mode": "deployment-dependent", "maxEntries": 100,
                 "budgetUnit": "utf8-bytes-conservative", "budget": 4096,

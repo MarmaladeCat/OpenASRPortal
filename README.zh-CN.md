@@ -12,6 +12,7 @@
 - **云端 API 开通**：[豆包语音](docs/doubao-api-setup.zh-CN.md)、[百炼流式识别](docs/bailian-api-setup.zh-CN.md)、[Soniox 实时 STT](docs/soniox-api-setup.zh-CN.md)、[Boson AI Higgs STT](docs/boson-api-setup.zh-CN.md)，开通服务、创建 Key 并接入 Portal。
 - **本地识别接入**：[连接 OpenLocalASR](docs/localasr-setup.zh-CN.md)，准备活动模型、服务 Key、网络地址和 Portal 上游卡片。
 - **OpenAI 转写**：[文件 JSON/SSE 与 Realtime 设置](docs/openai-api-setup.zh-CN.md)；对照[预览时机、上限与有序结果](docs/recognition-contract.zh-CN.md)。
+- **DeepSeek 语音识别**：[API Key 配置及 Input 连接](docs/deepseek-api-setup.zh-CN.md)，停止后返回完整文字，单次最长 120 秒。
 - **客户端开发**：[识别与个人热词 API v1](docs/API.zh-CN.md)。
 - **Python 快速接入**：[可复制客户端与协议保证](docs/python-client.zh-CN.md)。
 - **管理工具开发**：[管理协议 v1](docs/MANAGEMENT.zh-CN.md)，包含认证、公共词表和用量计量。

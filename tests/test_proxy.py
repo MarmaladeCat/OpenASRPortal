@@ -23,6 +23,7 @@ from websockets.legacy.server import serve
 
 from openasrportal.domain.asr_protocol import ProviderError
 from openasrportal.providers import transport
+from openasrportal.providers.deepseek_asr import DeepSeekProvider
 from openasrportal.storage.store import Store
 
 
@@ -291,6 +292,59 @@ class ProxyTransportTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 await socket.close()
         self.assertEqual(self.requests, [])
+
+    async def test_deepseek_file_uses_selected_http_and_https_proxy_without_fallback(self):
+        calls = []
+
+        async def recognize(request):
+            self.assertEqual(request.headers["Authorization"], "Bearer upstream-only")
+            self.assertNotIn("Proxy-Authorization", request.headers)
+            form = await request.post()
+            self.assertEqual(set(form), {"file"})
+            calls.append(form["file"].file.read())
+            form["file"].file.close()
+            return web.json_response({"request_id": "deepseek", "text": "代理测试。", "duration_ms": 200})
+
+        app = web.Application()
+        app.router.add_post("/v1/tools/asr", recognize)
+        server = TestServer(app)
+        await server.start_server(ssl=self.tls)
+        self.target_port = server.port
+        try:
+            for scheme in ("http", "https"):
+                proxy = await asyncio.start_server(self.tunnel, "127.0.0.1", 0,
+                                                   ssl=self.tls if scheme == "https" else None)
+                async with proxy:
+                    config = {
+                        "endpoint": f"https://localhost:{server.port}/v1/tools/asr",
+                        "apiKey": "upstream-only", "useProxy": True,
+                        "_proxy": {"url": f"{scheme}://localhost:{proxy.sockets[0].getsockname()[1]}",
+                                   "username": "proxy-user", "password": "proxy-only"},
+                    }
+                    for rejected in (False, True):
+                        self.status = 407 if rejected else 200
+                        before = len(calls)
+                        provider = DeepSeekProvider(config)
+                        try:
+                            await provider.open()
+                            await provider.write_audio(bytes(6400))
+                            if rejected:
+                                with self.assertRaises(aiohttp.ClientHttpProxyError):
+                                    await provider.finish_input()
+                                    await provider.receive()
+                                self.assertEqual(len(calls), before)
+                            else:
+                                await provider.finish_input()
+                                events, last = await provider.receive()
+                                self.assertTrue(last)
+                                self.assertEqual(events[0].text, "代理测试。")
+                                self.assertEqual(len(calls), before + 1)
+                            self.assertIn("Proxy-Authorization: Basic ", self.requests[-1])
+                            self.assertNotIn("upstream-only", self.requests[-1])
+                        finally:
+                            await provider.close()
+        finally:
+            await server.close()
 
     async def test_public_probe_and_recognition_use_selected_proxy(self):
         async def upstream(ws):
