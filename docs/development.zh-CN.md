@@ -46,7 +46,7 @@ deb 使用 Ubuntu 22.04 / SHA256 固定的 Python 3.12.10 / PyInstaller 6.16.0�
 
 Windows 还从经过哈希校验的 `msvc-runtime==14.51.36231` wheel 打包应用私有 Microsoft C++ 运行库及许可。DLL 放在私有 `python.exe` 旁；CPython 嵌入式 ZIP 本身缺少 SoXR 所需的 `MSVCP140.dll`。原生构建在生成 MSI 前实际执行转换与末尾 flush。这些私有运行库通过重建安装包更新，解包后的运行时按[测试约束](testing.zh-CN.md)验证。
 
-候选在 `.cache/build/artifacts/<系统>/<架构>/<变体>/`，发布到 `release/1.2.1/`。VERSION 与工具包版本均为 1.2.1。目录平铺 deb、镜像部署包、MSI、文档 ZIP、中英文 README、manifest.json 与 SHA256SUMS；Docker 包包含真实 image.tar 和手写部署说明。dist/ 不作为输出目录。
+候选在 `.cache/build/artifacts/<系统>/<架构>/<变体>/`，发布到 `release/1.3.0/`。VERSION 与工具包版本均为 1.3.0。目录平铺 deb、镜像部署包、MSI、文档 ZIP、中英文 README、manifest.json 与 SHA256SUMS；Docker 包包含真实 image.tar 和手写部署说明。dist/ 不作为输出目录。
 
 发布器检查来源、唯一候选、版本、架构和哈希后替换目录，同源的其他平台产物合并保留。构建成功不代表已完成服务安装、升级、卸载或真实识别验收；运行记录放 test-results/。
 

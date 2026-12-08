@@ -2,7 +2,7 @@
 
 **English** | [简体中文](installation.zh-CN.md)
 
-These behaviors apply to Portal 1.2.1 and the combined Input 1.2.1 + Portal 1.2.1 installers.
+These behaviors apply to Portal 1.3.0 and the combined Input 1.3.0 + Portal 1.3.0 installers.
 
 ## Install with Input
 

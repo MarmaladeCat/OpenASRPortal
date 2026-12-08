@@ -2,7 +2,7 @@
 
 [English](localasr-setup.md) | **简体中文**
 
-适用于 Portal 1.2.1 与 OpenLocalASR 0.15.0。LocalASR 在无桌面服务器运行模型，并提供自己的 `/admin` 管理页。可选自包含环境与模型准备见 [LocalASR 使用手册](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.zh-CN.md)。
+适用于 Portal 1.3.0 与 OpenLocalASR 0.15.1。LocalASR 在无桌面服务器运行模型，并提供自己的 `/admin` 管理页。可选自包含环境与模型准备见 [LocalASR 使用手册](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.zh-CN.md)。
 
 ## 准备识别服务
 
