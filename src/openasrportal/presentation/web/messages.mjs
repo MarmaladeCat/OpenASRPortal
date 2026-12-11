@@ -3,6 +3,17 @@ import { errorMessages } from './error-messages.mjs';
 
 // Only authored interface text is translated. Placeholders preserve user data.
 export const messages = {
+  返回服务概览: 'Back to overview',
+  外观: 'Appearance',
+  跟随系统: 'System',
+  浅色: 'Light',
+  深色: 'Dark',
+  '最近管理请求：{0} ms': 'Last management request: {0} ms',
+  '最近管理请求：—': 'Last management request: —',
+  管理服务不可达: 'Management service unreachable',
+  管理请求失败: 'Management request failed',
+  使用说明: 'Usage notes',
+  已启用: 'Enabled',
   '自动使用 LocalASR 当前启用模型；请在 LocalASR 管理页切换模型。':
     'Automatically use LocalASR’s active model. Change models in the LocalASR administration page.',
   查询当前模型与服务: 'Query current model and service',

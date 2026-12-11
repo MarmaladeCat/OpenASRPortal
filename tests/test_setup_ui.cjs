@@ -52,7 +52,7 @@ async function run() {
     show: false,
     width: 1000,
     height: 900,
-    webPreferences: { nodeIntegration: false, contextIsolation: true }
+    webPreferences: { nodeIntegration: false, contextIsolation: true, backgroundThrottling: false }
   });
   const errors = [];
   window.webContents.on('console-message', (_event, level, message) => {
@@ -63,6 +63,7 @@ async function run() {
   assert.equal(new URL(window.webContents.getURL()).pathname, '/admin/setup');
   await wait('document.getElementById("setup-status").textContent.includes("请设置")');
   assert.equal(await js('document.getElementById("setup-pair-code")'), null);
+  await require('./shell_ui.cjs').checkAuth(window, results, 'setup');
   await window.setContentSize(390, 900);
   await sleep(150);
   assert.equal(await js('document.documentElement.scrollWidth <= innerWidth'), true);
@@ -113,6 +114,7 @@ async function run() {
   await require('./language_ui.cjs').verifyLanguages(window);
   await js('document.getElementById("logout").click()');
   await wait('!document.getElementById("login").hidden');
+  await require('./shell_ui.cjs').checkAuth(window, results, 'login');
   assert.equal(
     (
       await fetch(ready.url + '/v1/admin/contract', {

@@ -26,10 +26,16 @@ python scripts/test.py run --suite ui
 ```
 
 `setup` 只在本产品 `.cache/functional/` 建立 Python 测试环境；桌面依赖放本产品 node_modules/，浏览器测试工具放本产品 `.cache/test-lab/ui/`。
+
+profile-management UI 用例还会执行 `tests/shell_ui.cjs`：覆盖中英、明暗、1280/360 像素窗口及 Chromium 80/100/200% 缩放下的全部七个分类，验证页面无横向溢出、选中标签可见及方向语义、外观记忆、图标返回概览，以及通过 Chromium 网络层取消模拟的请求失败和恢复。首次设置与登录页采用相同外观／窗口／缩放矩阵。截图与矩阵记录位于 `test-results/portal-shell-*/` 和 `test-results/database-auth-ui/`。管理请求使用真实的临时 Portal，网络故障、上游识别及用量仍是 fixture；原生安装器及真实下游／模型验收单独执行。
 实际应用运行仍使用自己的运行时。每次 run 在本产品 test-results/functional/ 下产生新的报告与日志。
 `--case <ID>` 可以定位单项，不能用单项通过代表整个产品通过。
 
 ## 必须覆盖的行为
+
+导航回归还会延迟真实公共词表请求，覆盖滚动条引发的宽度变化，并在双语、短高窗口及 150–200% 缩放下刷新 Proxy。可见性按导航与侧栏 client viewport 的交集检查四条边。真实浏览器滚轮输入后再改变尺寸，必须保留用户滚动位置；显式选择标签后重新启用可见性校正。稳定布局不得出现滚动循环或焦点跳转。
+
+使用 `scripts/test.py run --suite ui --case navigation-keyboard` 聚焦双语 Home/End → Tab 回归：可信选页按键后，真实缩短窗口及异步导航尺寸 fixture 必须维持可见性且不移动焦点。侧栏未消费的 Home/End/Page 按键仍须暂停自动校正。
 
 DeepSeek 使用合成 multipart/WAV 服务验证：仅发送 `file` 和 Bearer Key、停止后一次提交、真实上传排空边界、120 秒边界且 WAV 低于 8 MiB、合法空转写、无效/过大响应、错误分类、无重定向/自动重试、取消及缓存释放。公共 v1 验证固定能力上限、旧客户端拒绝、配额截断、空录音和提交前取消不发请求。双语配置界面验证 Key 保留、固定端点、无模型/语种字段及预览时机/上限。独立进程 Input 协议探针也使用真实 DeepSeek 适配器连接此模拟服务。这些检查不代表真实云端识别质量；真实验收需临时 DeepSeek Key、公开中英文音频，并将计时及云端计费记录放在 test-results/。
 

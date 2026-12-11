@@ -1,4 +1,5 @@
 import { messages } from './messages.mjs';
+import './appearance.mjs';
 
 const storageKey = 'openasrportal-language';
 const canonical = (text) => text.replace(/\s+/g, ' ').trim();

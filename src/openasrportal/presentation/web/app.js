@@ -292,7 +292,38 @@ function concealKeys() {
     button.textContent = '查看 Key';
   });
 }
+let keepSelectedTabVisible = true;
+let navigationFrame = 0;
+function revealSelectedTab() {
+  if (!keepSelectedTabVisible || byId('workspace').hidden) return;
+  const nav = byId('admin-nav');
+  const selected = nav.querySelector('[aria-selected="true"]');
+  if (!selected) return;
+  // Inner mobile scroller first, then the short desktop sidebar. Use client
+  // boxes: borders and scrollbars are not visible space for a control.
+  const nearest = (start, end, low, high) =>
+    start < low ? start - low : end > high ? Math.min(end - high, start - low) : 0;
+  for (const container of [nav, nav.closest('.sidebar')]) {
+    const bounds = selected.getBoundingClientRect();
+    const viewport = container.getBoundingClientRect();
+    const left = viewport.left + container.clientLeft;
+    const top = viewport.top + container.clientTop;
+    const dx = nearest(bounds.left, bounds.right, left, left + container.clientWidth);
+    const dy = nearest(bounds.top, bounds.bottom, top, top + container.clientHeight);
+    if (dx) container.scrollLeft += dx;
+    if (dy) container.scrollTop += dy;
+  }
+}
+function scheduleNavigationReveal() {
+  if (navigationFrame) return;
+  navigationFrame = requestAnimationFrame(() => {
+    navigationFrame = 0;
+    revealSelectedTab();
+  });
+}
 function showPage(page, focus = true) {
+  keepSelectedTabVisible = true;
+  if (!byId('page-' + page)) page = 'overview';
   sessionStorage.setItem('openasrportal-page', page);
   if (page !== 'downstream') concealKeys();
   document.querySelectorAll('#admin-nav [role=tab]').forEach((tab) => {
@@ -302,6 +333,7 @@ function showPage(page, focus = true) {
     byId('page-' + tab.dataset.page).hidden = !active;
     if (active && focus) tab.focus();
   });
+  revealSelectedTab();
   byId('admin-body').scrollTop = 0;
   if (page === 'usage' && credential) action(refreshUsage)();
   if (page === 'public' && credential) action(refreshPublicDictionaries)();
@@ -328,6 +360,8 @@ function disconnect() {
   byId('editor').hidden = true;
   byId('logout').hidden = true;
   byId('connection-badge').textContent = '未连接';
+  byId('connection-badge').dataset.state = 'disconnected';
+  byId('management-latency').textContent = '最近管理请求：—';
   fields.clear();
   byId('fields').replaceChildren();
   publicCurrent = null;
@@ -376,17 +410,35 @@ function action(fn) {
       .catch((error) => status(error.message, true));
 }
 async function request(path, method = 'GET', body, anonymous = false) {
-  const response = await fetch(path, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(anonymous ? {} : { Authorization: 'Bearer ' + credential })
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    redirect: 'error'
-  });
-  const value = await response.json();
+  const started = performance.now();
+  let response, value;
+  try {
+    response = await fetch(path, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(anonymous ? {} : { Authorization: 'Bearer ' + credential })
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: 'error'
+    });
+    value = await response.json();
+  } catch (error) {
+    if (!anonymous && credential) {
+      byId('connection-badge').textContent = '管理服务不可达';
+      byId('connection-badge').dataset.state = 'error';
+      byId('management-latency').textContent = '最近管理请求：—';
+    }
+    throw error;
+  }
   if (response.status === 401 && !anonymous) disconnect();
+  else if (!anonymous && credential) {
+    byId('management-latency').textContent =
+      `最近管理请求：${(performance.now() - started).toFixed(1)} ms`;
+    byId('connection-badge').textContent =
+      response.status >= 500 ? '管理请求失败' : '管理已连接';
+    byId('connection-badge').dataset.state = response.status >= 500 ? 'error' : 'connected';
+  }
   if (!response.ok) throw new Error(value.error?.message || `HTTP ${response.status}`);
   return value;
 }
@@ -402,6 +454,9 @@ async function refresh() {
   byId('workspace').hidden = false;
   byId('logout').hidden = false;
   byId('connection-badge').textContent = '管理已连接';
+  byId('connection-badge').dataset.state = 'connected';
+  // The restored tab was hidden while authentication was pending.
+  scheduleNavigationReveal();
   byId('service-origin').value = location.origin;
   const selectedProvider = byId('provider').value;
   byId('provider').replaceChildren(
@@ -430,7 +485,8 @@ async function refreshKeys() {
     title.textContent = key.title;
     title.translate = false;
     const badge = document.createElement('span');
-    badge.className = 'key-state' + (key.revoked ? ' revoked' : '');
+    badge.className = 'key-state' + (key.revoked ? ' revoked' :
+      key.quota?.tokenBlocked || key.quota?.exhausted ? ' blocked' : '');
     badge.textContent = key.revoked
       ? '已撤销'
       : key.quota?.tokenBlocked
@@ -1139,6 +1195,9 @@ function render() {
     }
     const card = document.createElement('article');
     card.className = 'profile upstream-profile';
+    card.dataset.state = profile.quota?.enabled === false
+      ? (profile.quota.disabledReason === 'manual' ? 'disabled' : 'blocked')
+      : 'enabled';
     card.dataset.id = profile.id;
     const title = document.createElement('h3');
     title.append(userText(profile.title));
@@ -1146,7 +1205,7 @@ function render() {
       title.replaceChildren(
         `${position + 1}. `,
         userText(profile.title),
-        ` · ${profile.quota.enabled ? '启用' : profile.quota.disabledReason === 'manual' ? '手动停用' : '额度 / 计量停用'}`
+        ` · ${profile.quota.enabled ? '已启用' : profile.quota.disabledReason === 'manual' ? '手动停用' : '额度 / 计量停用'}`
       );
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -1571,6 +1630,37 @@ byId('usage-recent').onclick = action(async () => {
   await refreshUsage();
 });
 const tabs = [...document.querySelectorAll('#admin-nav [role=tab]')];
+byId('home').onclick = () => {
+  showPage('overview');
+  if (byId('workspace').hidden) byId('admin-key').focus();
+};
+document.querySelectorAll('[data-open-page]').forEach((button) => {
+  button.onclick = () => showPage(button.dataset.openPage);
+});
+const narrowNavigation = matchMedia('(max-width: 760px)');
+function navigationOrientation() {
+  byId('admin-nav').setAttribute('aria-orientation', narrowNavigation.matches ? 'horizontal' : 'vertical');
+  revealSelectedTab();
+}
+narrowNavigation.addEventListener('change', navigationOrientation);
+window.addEventListener('resize', navigationOrientation);
+const navigationSidebar = byId('admin-nav').closest('.sidebar');
+// Observe geometry, never scroll events. Asynchronous content can add a page
+// scrollbar without a window resize; translation can also resize navigation.
+const navigationObserver = new ResizeObserver(scheduleNavigationReveal);
+for (const element of [document.documentElement, navigationSidebar, byId('admin-nav')]) {
+  navigationObserver.observe(element);
+}
+// Respect browsing/dragging the navigation independently of the active page.
+// A subsequent explicit selection re-arms visibility; no focus is moved here.
+for (const event of ['wheel', 'touchstart', 'pointerdown']) {
+  navigationSidebar.addEventListener(event, () => { keepSelectedTabVisible = false; }, { passive: true });
+}
+navigationSidebar.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented) return;
+  if (['PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) keepSelectedTabVisible = false;
+});
+navigationOrientation();
 tabs.forEach((tab, index) => {
   tab.onclick = () => showPage(tab.dataset.page);
   tab.onkeydown = (event) => {

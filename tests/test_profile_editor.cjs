@@ -49,13 +49,16 @@ async function run() {
   ]);
   window = new BrowserWindow({
     show: false,
-    webPreferences: { nodeIntegration: false, contextIsolation: true }
+    webPreferences: { nodeIntegration: false, contextIsolation: true, backgroundThrottling: false }
   });
   await window.loadURL(ready.url + '/admin');
   await require('./language_ui.cjs').language(window, 'zh-CN');
   await js(`document.getElementById('admin-key').value='test-admin-password';
     document.getElementById('connect').click();`);
   await wait('!document.getElementById("workspace").hidden');
+  if (process.argv.includes('--navigation-keyboard')) {
+    return require('./navigation_ui.cjs').checkKeyboard(window, root, wait);
+  }
   await js(`document.getElementById('tab-proxy').click();
     document.getElementById('proxy-url').value='https://proxy.example:8443';
     document.getElementById('proxy-update-auth').click();
@@ -420,6 +423,7 @@ async function run() {
     await js('document.getElementById("tab-upstream").getAttribute("aria-selected")'),
     'true'
   );
+  await require('./shell_ui.cjs')(window, root, wait);
   console.log(
     'PASS Portal profile editor: same endpoint, independent keys, empty new keys, validation, edit/cancel/provider reset'
   );

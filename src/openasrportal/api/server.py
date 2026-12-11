@@ -745,6 +745,7 @@ class Portal:
             "setup.html",
             "setup.js",
             "i18n.mjs",
+            "appearance.mjs",
             "messages.mjs",
             "dynamic-messages.mjs",
             "error-messages.mjs",

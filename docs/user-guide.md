@@ -22,6 +22,8 @@ For service activation, API keys, and matching Portal settings, see the separate
 
 Use the upper-right **中文 / English** dropdown in administration and first-time setup. Switching languages keeps unsaved fields. The refresh icon reloads the page and returns to the selected section.
 
+**Appearance** selects System, Light or Dark and is remembered in this browser. The upper-left logo returns to the overview without discarding form drafts. On narrow screens the category bar scrolls horizontally, including after a reload. Version, Management v1 and connection status are below navigation; **Last management request** measures the latest authenticated browser-to-Portal request through response decoding, not ASR latency or continuous service monitoring. A failed network request clears that timing and marks the connection unavailable until another request succeeds. Upstream usage notes expand on demand.
+
 Each upstream has a separate outlined panel with labeled, read-only fields. **Edit** unlocks that panel; **Save** applies changes and **Cancel** restores its saved values. Fixed provider fields and profile IDs stay read-only. Keys remain concealed; an empty existing-key field retains its value. The **Enabled** switch applies immediately; **Use global Proxy** is edited and saved with the profile. Tests use the currently displayed configuration, including unsaved proxy selection, and report the route, result and elapsed time inside that panel.
 
 New Soniox profiles default to Chinese and English hints (`zh,en`) for mostly Chinese with occasional English. Hint order does not assign language weights. Bailian and Boson default to automatic language detection; existing saved language selections are retained.

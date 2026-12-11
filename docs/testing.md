@@ -20,7 +20,13 @@ python scripts/test.py run --suite ui
 
 setup creates Python tests in `.cache/functional/`, product desktop dependencies in node_modules/, browser tools in `.cache/test-lab/ui/`. The app uses its own runtime. Every run creates fresh test-results/functional/ reports/logs. `--case <ID>` selects one check, never whole-product acceptance.
 
+The profile-management UI case also runs `tests/shell_ui.cjs`: English/Chinese, light/dark, 1280/360-pixel viewports and 80/100/200% Chromium zoom across all seven categories. It verifies no page-level horizontal overflow, selected-tab visibility and orientation, appearance persistence, logo navigation, and browser request failure/recovery using Chromium network-layer cancellation. Setup and login receive the same appearance/viewport/zoom matrix. Captures and matrix metadata go to `test-results/portal-shell-*/` and `test-results/database-auth-ui/`. Management requests use the real disposable Portal; network faults, recognition and usage remain fixtures. Native installers and real downstream/model acceptance remain separate.
+
 ## Required coverage
+
+Navigation regressions also delay the real Public dictionary listing to exercise scrollbar-driven width changes, and reload Proxy in both languages at short 150–200% layouts. Visibility uses the intersection of navigation/sidebar client boxes on all four edges. Trusted wheel input followed by a size change must retain the user's scroll position; explicit tab selection re-arms visibility. Stable layouts must not produce scroll loops or focus changes.
+
+Use `scripts/test.py run --suite ui --case navigation-keyboard` for the focused bilingual Home/End → Tab regression: trusted selection keys followed by real window shortening and an asynchronous navigation-size fixture must retain visibility without moving focus. Unconsumed Home/End/Page keys in the sidebar must still relinquish automatic correction.
 
 DeepSeek checks use synthetic multipart/WAV peers: only the `file` field and Bearer key, one complete request after end, upload-drain receipt, the 120-second boundary with WAV below 8 MiB, valid empty transcripts, invalid/oversized responses, status classification, no redirect/retry, cancellation and cache release. Public v1 checks cover frozen limits, older-client rejection, quota truncation and no request for empty/pre-submit-cancelled recordings. The bilingual profile UI covers key retention, fixed endpoint, no model/language fields and the timing/limit labels. The separate-process Input contract probe includes the actual DeepSeek adapter against this fixture. These checks do not establish real cloud accuracy; separately use a temporary DeepSeek key and public Chinese/English speech, recording timing and supplier billing under test-results/.
 

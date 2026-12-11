@@ -6,6 +6,8 @@ Product/package versions are 1.3.0; client and management protocols remain v1. D
 
 ## Capabilities
 
+- Light/dark/system appearance, responsive navigation and quieter management panels. The logo returns to overview; version/protocol/connection details sit below navigation with measured last-request timing. Reload restores the visible mobile tab, and network failures no longer leave a stale connected badge.
+
 - [DeepSeek Speech to Text](deepseek-api-setup.md) with API-key authentication, optional global proxy, one complete WAV upload after stopping and a negotiated 120-second limit. Input consumes the profile through v1; automatic language detection, duration quotas, no live preview or session hotwords.
 
 - LocalASR profiles follow the server's active model without a model selector. Read-only service discovery

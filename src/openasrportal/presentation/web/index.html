@@ -10,12 +10,18 @@
   <body>
     <div class="shell">
       <header>
-        <img class="brand-icon" src="/admin/icon.svg" alt="OpenASRPortal" width="48" height="48" />
+        <button id="home" class="brand-home" type="button" aria-label="返回服务概览">
+          <img class="brand-icon" src="/admin/icon.svg" alt="" width="48" height="48" />
+        </button>
         <div>
           <h1>OpenASRPortal <span>管理设置</span></h1>
-          <p>上游识别服务接入 · 下游客户端授权</p>
         </div>
         <div class="header-actions">
+          <select class="appearance-switch" data-color-mode aria-label="外观">
+            <option value="system">跟随系统</option>
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select>
           <select
             class="language-switch"
             data-language-select
@@ -25,8 +31,7 @@
             <option value="zh-CN" lang="zh-CN">中文</option>
             <option value="en" lang="en">English</option>
           </select>
-          <span id="connection-badge" class="badge">未连接</span
-          ><button
+          <button
             id="refresh"
             class="icon-button"
             type="button"
@@ -63,78 +68,107 @@
         <p class="hint">密码不会保存在浏览器或配置文件中。登录会话会自动过期，退出后立即失效。</p>
       </section>
       <div id="workspace" class="layout" hidden>
-        <nav id="admin-nav" role="tablist" aria-label="Portal 管理分类" aria-orientation="vertical">
-          <button
-            id="tab-overview"
-            data-page="overview"
-            role="tab"
-            aria-controls="page-overview"
-            aria-selected="true"
+        <aside class="sidebar">
+          <nav
+            id="admin-nav"
+            role="tablist"
+            aria-label="Portal 管理分类"
+            aria-orientation="vertical"
           >
-            <span>◇</span>服务概览
-          </button>
-          <button
-            id="tab-upstream"
-            data-page="upstream"
-            role="tab"
-            aria-controls="page-upstream"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span>↑</span>上游 ASR 接入
-          </button>
-          <button
-            id="tab-downstream"
-            data-page="downstream"
-            role="tab"
-            aria-controls="page-downstream"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span>↓</span>下游客户端
-          </button>
-          <button
-            id="tab-usage"
-            data-page="usage"
-            role="tab"
-            aria-controls="page-usage"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span>▥</span>用量与统计
-          </button>
-          <button
-            id="tab-public"
-            data-page="public"
-            role="tab"
-            aria-controls="page-public"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span>▤</span>公共热词表
-          </button>
-          <button
-            id="tab-access"
-            data-page="access"
-            role="tab"
-            aria-controls="page-access"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span>⌁</span>访问与权限
-          </button>
-          <button
-            id="tab-proxy"
-            data-page="proxy"
-            role="tab"
-            aria-controls="page-proxy"
-            aria-selected="false"
-            tabindex="-1"
-          >
-            <span>⇄</span>Proxy 代理
-          </button>
-          <div class="nav-note"><span class="dot"></span>Management v1</div>
-        </nav>
+            <button
+              id="tab-overview"
+              data-page="overview"
+              role="tab"
+              aria-controls="page-overview"
+              aria-selected="true"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m3 10 9-7 9 7v10H3Z" />
+                <path d="M9 20v-7h6v7" /></svg
+              >服务概览
+            </button>
+            <button
+              id="tab-upstream"
+              data-page="upstream"
+              role="tab"
+              aria-controls="page-upstream"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 21V3m-6 6 6-6 6 6M4 17v4h16v-4" /></svg
+              >上游 ASR 接入
+            </button>
+            <button
+              id="tab-downstream"
+              data-page="downstream"
+              role="tab"
+              aria-controls="page-downstream"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M8 21h8m-4-5v5" /></svg
+              >下游客户端
+            </button>
+            <button
+              id="tab-usage"
+              data-page="usage"
+              role="tab"
+              aria-controls="page-usage"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 3v18h18M8 16v-5m5 5V6m5 10v-8" /></svg
+              >用量与统计
+            </button>
+            <button
+              id="tab-public"
+              data-page="public"
+              role="tab"
+              aria-controls="page-public"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <path d="M8 8h8M8 12h8M8 16h5" /></svg
+              >公共热词表
+            </button>
+            <button
+              id="tab-access"
+              data-page="access"
+              role="tab"
+              aria-controls="page-access"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z" />
+                <path d="m8 12 3 3 5-6" /></svg
+              >访问与权限
+            </button>
+            <button
+              id="tab-proxy"
+              data-page="proxy"
+              role="tab"
+              aria-controls="page-proxy"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 7h17l-4-4M21 17H4l4 4M20 7l-4 4M4 17l4-4" /></svg
+              >Proxy 代理
+            </button>
+          </nav>
+          <div class="nav-note">
+            <p id="management-latency">最近管理请求：—</p>
+            <span id="connection-badge" class="badge" data-state="disconnected">未连接</span>
+            <p>OpenASRPortal 1.3.0<br />Management v1</p>
+          </div>
+        </aside>
         <main id="admin-body">
           <section id="page-proxy" class="page" role="tabpanel" aria-labelledby="tab-proxy" hidden>
             <div class="page-heading">
@@ -191,39 +225,16 @@
           <section id="page-overview" class="page" role="tabpanel" aria-labelledby="tab-overview">
             <div class="page-heading">
               <h2>服务概览</h2>
-              <p>Portal 连接上下游，配置与客户端授权各自独立。</p>
             </div>
             <div class="stats">
-              <article>
-                <span>上游识别档案</span><strong id="profile-count">0</strong>
-                <p>云端 / 本地 ASR 服务</p>
-              </article>
-              <article>
-                <span>有效客户端 Key</span><strong id="key-count">0</strong>
-                <p>独立识别权限，可单独撤销</p>
-              </article>
+              <article><span>上游识别档案</span><strong id="profile-count">0</strong></article>
+              <article><span>有效客户端 Key</span><strong id="key-count">0</strong></article>
             </div>
-            <div class="flow">
-              <div>
-                <span>下游客户端</span><strong>输入法 · Notes · Drafts</strong
-                ><small>使用派生 ASR Key</small>
-              </div>
-              <span class="arrow">→</span>
-              <div>
-                <span>统一服务</span><strong>OpenASRPortal</strong><small>会话与协议隔离</small>
-              </div>
-              <span class="arrow">→</span>
-              <div>
-                <span>上游 ASR</span><strong>豆包 · 百炼 · 本地</strong
-                ><small>提供商凭据留在 Portal</small>
-              </div>
+            <div class="actions overview-actions">
+              <button type="button" data-open-page="upstream">上游 ASR 接入</button>
+              <button type="button" data-open-page="downstream">下游客户端</button>
             </div>
             <div class="info-card">
-              <strong>两类配置各自管理</strong>
-              <p>
-                “上游 ASR 接入”用于配置服务端点、模型和提供商
-                Key；“下游客户端”用于派生、查看、复制和撤销客户端 ASR Key。
-              </p>
               <p>管理 Key 仅进入管理页面，不能用于语音识别。</p>
             </div>
           </section>
@@ -236,12 +247,14 @@
           >
             <div class="page-heading">
               <h2>上游 ASR 服务接入</h2>
-              <p>管理 Portal 使用的识别提供商、端点和模型。</p>
-              <p>同一提供商、同一端点可添加多个配置；使用不同配置 ID，分别填写各自的 Key。</p>
-              <p>客户端未指定配置 ID 时使用默认识别配置；指定 ID 时优先使用指定配置。</p>
-              <p>
-                额度耗尽会自动停用该配置，按下方排序选择下一可用配置作为默认；正在识别的会话会收尾。
-              </p>
+              <details>
+                <summary>使用说明</summary>
+                <p>同一提供商、同一端点可添加多个配置；使用不同配置 ID，分别填写各自的 Key。</p>
+                <p>客户端未指定配置 ID 时使用默认识别配置；指定 ID 时优先使用指定配置。</p>
+                <p>
+                  额度耗尽会自动停用该配置，按下方排序选择下一可用配置作为默认；正在识别的会话会收尾。
+                </p>
+              </details>
             </div>
             <div class="toolbar">
               <h3>识别档案</h3>
@@ -569,7 +582,6 @@
           >
             <div class="page-heading">
               <h2>访问与权限</h2>
-              <p>当前服务地址与凭据权限边界。</p>
             </div>
             <label>当前 Portal 地址<input id="service-origin" readonly spellcheck="false" /></label>
             <div class="permission-grid">
@@ -603,7 +615,6 @@
       </div>
       <footer>
         <p id="status" role="status" aria-live="polite">等待连接管理服务</p>
-        <span>OpenASRPortal · Management v1</span>
       </footer>
     </div>
     <script type="module" src="/admin/app.js"></script>
