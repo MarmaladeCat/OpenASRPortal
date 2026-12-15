@@ -2,12 +2,12 @@
 
 [English](localasr-setup.md) | **简体中文**
 
-适用于 Portal 1.3.0 与 OpenLocalASR 0.15.1。LocalASR 在无桌面服务器运行模型，并提供自己的 `/admin` 管理页。可选自包含环境与模型准备见 [LocalASR 使用手册](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.zh-CN.md)。
+适用于 Portal 1.3.1 与 [OpenLocalASR 1.0.0](https://github.com/MarmaladeCat/OpenASRLocal/releases)。LocalASR 在无桌面服务器运行模型，并提供自己的 `/admin` 管理页。可选自包含环境与模型准备见 [LocalASR 使用手册](https://github.com/MarmaladeCat/OpenASRLocal/blob/main/docs/user-guide.zh-CN.md)。
 
 ## 准备识别服务
 
 1. 选择匹配 CPU 的 Linux/Windows 包或 Linux Docker 部署。软件包不包含模型权重；将所需模型下载到服务启动时使用的同一模型目录。
-2. 为服务设置并保存私有的 `OPENLOCALASR_API_KEY`，在 Portal 上游填写同一值。它与 Portal 客户端 ASR Key 是不同的凭据。
+2. 在 LocalASR `/admin` → **下游管理** 为 Portal 创建识别 Key，显示时立即复制。它与 Portal 客户端 ASR Key 是不同的凭据。
 3. 在 LocalASR `/admin` 准备并启用部署，等待 ready。Portal 跟随当前启用模型，共享模式也不从部署中选择模型。鉴权 `/v1/service` 报告当前模型、服务类型及就绪状态；仅健康可达不代表推理就绪。
 
 ## 填写 Portal 卡片
@@ -19,7 +19,7 @@
 | 配置 ID / 名称 | 例如 `local-main` / “本地识别” |
 | 提供商 | OpenLocalASR |
 | WebSocket 地址 | 同机且非容器服务：`ws://127.0.0.1:10095/api-ws/v1/inference` |
-| 上游 API Key | 服务的 `OPENLOCALASR_API_KEY` 值 |
+| 上游 API Key | LocalASR 签发的识别 Key |
 | 使用代理 | 本机/局域网接入通常关闭 |
 
 此地址由 Portal 访问，不是浏览器访问。两个容器应使用共同网络中的服务名，例如实际服务名为 `localasr` 时可用 `ws://localasr:10095/api-ws/v1/inference`。容器内回环地址指容器自身。远程 TLS 部署使用证书有效的 `wss://` 地址，路径保持一致。

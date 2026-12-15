@@ -46,7 +46,7 @@ debs use Ubuntu 22.04 / SHA256-pinned Python 3.12.10 / PyInstaller 6.16.0; image
 
 Windows also bundles the app-local Microsoft C++ runtime from the hash-checked `msvc-runtime==14.51.36231` wheel, with its license. These DLLs live beside private `python.exe`; CPython's embedded ZIP alone lacks the `MSVCP140.dll` required by SoXR. Native builds exercise conversion and final flush before generating the MSI. Update these private redistributables through a rebuilt package, and verify the extracted runtime as described in [testing](testing.md).
 
-Candidates: `.cache/build/artifacts/<os>/<arch>/<variant>/`. Publish to `release/1.3.0/`; VERSION/package metadata are 1.3.0. Flat output contains debs, image bundles, MSI, bilingual docs ZIP/READMEs, manifest.json, SHA256SUMS. Docker bundles contain real image.tar and authored deployment instructions, never dist/ output.
+Candidates: `.cache/build/artifacts/<os>/<arch>/<variant>/`. Publish to `release/1.3.1/`; VERSION/package metadata are 1.3.1. Flat output contains debs, image bundles, MSI, bilingual docs ZIP/READMEs, manifest.json, SHA256SUMS. Docker bundles contain real image.tar and authored deployment instructions, never dist/ output.
 
 Publication verifies provenance, unique candidates, version, architecture, and hashes before replacement; matching-source other-platform artifacts merge. Building is not service installation/upgrade/uninstallation or real-recognition acceptance. Store records in test-results/.
 

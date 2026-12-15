@@ -2,12 +2,12 @@
 
 **English** | [简体中文](localasr-setup.zh-CN.md)
 
-Use this guide for Portal 1.3.0 with OpenLocalASR 0.15.1. LocalASR runs models on its own headless server and provides its own `/admin` console. Install optional self-contained runtimes and prepare models using the [LocalASR user guide](https://github.com/MarmaladeCat/OpenLocalASR/blob/main/docs/user-guide.md).
+Use this guide for Portal 1.3.1 with [OpenLocalASR 1.0.0](https://github.com/MarmaladeCat/OpenASRLocal/releases). LocalASR runs models on its own headless server and provides its own `/admin` console. Install optional self-contained runtimes and prepare models using the [LocalASR user guide](https://github.com/MarmaladeCat/OpenASRLocal/blob/main/docs/user-guide.md).
 
 ## Prepare the recognition service
 
 1. Choose the matching Linux/Windows CPU package or Linux Docker deployment. Packages do not contain model weights. Download the desired model to the same model directory used at service startup.
-2. Set and retain a private `OPENLOCALASR_API_KEY` for the service. Enter that same value in Portal's upstream; it is different from a Portal client ASR key.
+2. In LocalASR `/admin` → **Downstream management**, create a recognition key for Portal and copy it when displayed. It is separate from the Portal client ASR key.
 3. In LocalASR `/admin`, prepare and activate a deployment, then wait for ready. Portal follows the active model, including in shared mode; it does not select a deployment. Authenticated `/v1/service` reports the model, service types and readiness. Public health alone does not establish inference readiness.
 
 ## Fill the Portal card
@@ -19,7 +19,7 @@ Open `/admin` → **Upstream ASR → Add service connection**. For an existing c
 | Profile ID / name | For example, `local-main` / “Local recognition” |
 | Provider | OpenLocalASR |
 | WebSocket endpoint | Same-host, noncontainer service: `ws://127.0.0.1:10095/api-ws/v1/inference` |
-| Upstream API key | The service's `OPENLOCALASR_API_KEY` value |
+| Upstream API key | The recognition key issued by LocalASR |
 | Use proxy | Normally off for local/LAN access |
 
 The address is reached by Portal, not by the browser. In separate containers use a service name on their shared network, such as `ws://localasr:10095/api-ws/v1/inference`, only if that is your actual service name. Container loopback refers to that container. Remote TLS deployments use `wss://` with a valid certificate and the same path.

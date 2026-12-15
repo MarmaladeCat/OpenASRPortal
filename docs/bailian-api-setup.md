@@ -2,7 +2,7 @@
 
 **English** | [简体中文](bailian-api-setup.zh-CN.md)
 
-Create an Alibaba Cloud Model Studio (Bailian) workspace, authorize **`qwen-audio-3.1-asr-flash-streaming`**, and create an API key bound to that workspace for an upstream profile in OpenASRPortal **1.3.0**.
+Create an Alibaba Cloud Model Studio (Bailian) workspace, authorize **`qwen-audio-3.1-asr-flash-streaming`**, and create an API key bound to that workspace for an upstream profile in OpenASRPortal **1.3.1**.
 
 ## 1. Sign in to Model Studio
 

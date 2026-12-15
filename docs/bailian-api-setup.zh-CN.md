@@ -2,7 +2,7 @@
 
 [English](bailian-api-setup.md) | **简体中文**
 
-本文介绍如何在阿里云百炼中新建业务空间、授权 **`qwen-audio-3.1-asr-flash-streaming`** 模型，并创建绑定该业务空间的 API Key，供 OpenASRPortal **1.3.0** 上游使用。
+本文介绍如何在阿里云百炼中新建业务空间、授权 **`qwen-audio-3.1-asr-flash-streaming`** 模型，并创建绑定该业务空间的 API Key，供 OpenASRPortal **1.3.1** 上游使用。
 
 ## 1. 登录百炼控制台
 
