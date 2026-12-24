@@ -7,6 +7,8 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from time import perf_counter
+from unittest.mock import patch
 
 try:
     from websockets.legacy.client import connect
@@ -16,6 +18,7 @@ except ImportError:
 
 from openasrportal.domain.config import BAILIAN_MODEL, DOUBAO_MODEL, validate_config
 from openasrportal.domain.management import contract
+from openasrportal.providers import doubao_asr
 from openasrportal.providers.doubao_asr import (
     DoubaoProvider,
     ProviderError,
@@ -32,12 +35,46 @@ def utterance(text, start, end, definite):
 
 
 class PacingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_early_wakeup_idle_and_short_tail_respect_write_completion(self):
+        now = 10.0
+        times, sequences = [], []
+
+        async def sleep(delay):
+            nonlocal now
+            now += min(delay, .187)  # Wake before a full 200 ms frame has elapsed.
+
+        class Socket:
+            async def send(self, packet):
+                nonlocal now
+                times.append(now)
+                sequences.append(struct.unpack_from(">i", packet, 4)[0])
+                if len(times) == 1:
+                    now += .025  # The first write itself takes 25 ms.
+
+        provider = DoubaoProvider({})
+        provider.socket = Socket()
+        with (
+            patch.object(doubao_asr, "perf_counter", lambda: now),
+            patch.object(doubao_asr, "asyncio") as scheduler,
+        ):
+            scheduler.sleep = sleep
+            await provider.write_audio(bytes(6400))
+            await provider.write_audio(bytes(6400))
+            now = 60.0  # Long idle: resume immediately, then pace the backlog afresh.
+            await provider.write_audio(bytes(6400))
+            await provider.write_audio(bytes(800))
+            await provider.finish_input()
+
+        self.assertEqual(sequences, [1, 2, 3, 4, -5])
+        for actual, expected in zip(times, [10.0, 10.225, 60.0, 60.2, 60.225]):
+            self.assertAlmostEqual(actual, expected)
+
     async def test_prebuffer_and_end_are_paced_without_idle_credit(self):
         times = []
 
         class Socket:
             async def send(self, packet):
-                times.append(asyncio.get_running_loop().time())
+                times.append(perf_counter())
 
         provider = DoubaoProvider({})
         provider.socket = Socket()
@@ -45,7 +82,9 @@ class PacingTests(unittest.IsolatedAsyncioTestCase):
             await provider.send_audio(bytes(6400))
         await provider.send_audio(b"", last=True)
         self.assertEqual(provider.sequence, 5)
-        self.assertTrue(all(b - a >= .19 for a, b in zip(times, times[1:])))
+        self.assertEqual(len(times), 4)
+        for start, end in zip(times, times[1:]):
+            self.assertGreaterEqual(end - start, .2)
 
 
 class ProtocolTests(unittest.TestCase):

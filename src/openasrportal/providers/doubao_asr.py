@@ -5,6 +5,7 @@ import gzip
 import json
 import struct
 import uuid
+from time import perf_counter
 
 from websockets.exceptions import InvalidStatusCode
 
@@ -180,11 +181,15 @@ class DoubaoProvider(StreamingProvider):
             decode_packet(await asyncio.wait_for(self.socket.recv(), 6))
 
     async def send_audio(self, pcm, last=False):
-        loop = asyncio.get_running_loop()
-        await asyncio.sleep(max(0, self.next_audio_at - loop.time()))
+        # asyncio timers can wake one clock tick early (15.625 ms on some Windows
+        # runtimes). Keep the initial yield and check the high-resolution deadline.
+        while True:
+            await asyncio.sleep(max(0, self.next_audio_at - perf_counter()))
+            if perf_counter() >= self.next_audio_at:
+                break
         await self.socket.send(encode_packet(2, self.sequence, pcm, last))
         # Do not accumulate idle-time credit: buffered audio remains real-time.
-        self.next_audio_at = loop.time() + len(pcm) / 32000
+        self.next_audio_at = perf_counter() + len(pcm) / 32000
         self.sequence += 1
 
     async def receive(self):
