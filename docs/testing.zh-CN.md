@@ -13,7 +13,7 @@
 
 ## 本仓库内启动测试
 
-Python 3.10+；网页回归使用 Node.js 22.13+/Electron 测试工具，服务本身不依赖它们。Linux UI 使用 Xvfb，Windows 使用隔离交互桌面。
+Python 3.10+；网页回归使用 Node.js 22.13+/Playwright 测试工具，服务本身不依赖它们。Linux UI 使用 Xvfb，Windows 使用隔离交互桌面。
 
 ```bash
 python scripts/test.py list --suite core

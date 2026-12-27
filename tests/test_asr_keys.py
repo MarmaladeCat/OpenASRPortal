@@ -46,7 +46,7 @@ class AsrKeyTests(unittest.IsolatedAsyncioTestCase):
         return result
 
     async def test_management_and_recognition_permissions_never_overlap(self):
-        first, second = await self.create_key("Input"), await self.create_key("Drafts")
+        first, second = await self.create_key("Input"), await self.create_key("Laptop")
         self.assertNotEqual(first["key"], second["key"])
         self.assertEqual((await self.request("GET", "/v1/profiles"))[0], 401)
         for key in (first["key"], second["key"]):

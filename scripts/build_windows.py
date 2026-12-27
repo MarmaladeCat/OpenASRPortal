@@ -167,9 +167,14 @@ def wix(payload, filename):
         )
         shortcut_titles = {
             "PortalForeground.cmd": "Portal 手动前台运行",
-            "PortalAdmin.url": "Portal 管理网页",
             "Uninstall.exe": "Uninstall OpenASRPortal",
         }
+        if relative.as_posix() == "python/pythonw.exe":
+            for mode, label in (("local", "本地"), ("remote", "远程")):
+                element(file_node, "Shortcut", Id="PortalDesktop" + mode,
+                        Name="OpenASRPortal 设置页面-" + label,
+                        Directory=menu.attrib["Id"], Advertise="yes", WorkingDirectory="INSTALLDIR",
+                        Arguments=f'-B -m openasrportal --settings-{mode} --url-file "[INSTALLDIR]PortalAdmin.url"')
         if relative.as_posix() in shortcut_titles:
             element(
                 file_node,
@@ -608,7 +613,8 @@ def prepare_runtime(payload):
         raise RuntimeError("Expected one universal jieba wheel")
     wheel_directory = wheel_cache["wheelhouse"](
         CACHE / "wheels",
-        [requirement for requirement in requirements if requirement not in pure] + [str(wheels[0])],
+        [requirement for requirement in requirements if requirement not in pure]
+        + [str(wheels[0]), "webviewpy==1.5.1"],
         "3.13",
     )
     subprocess.run(

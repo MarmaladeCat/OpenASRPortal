@@ -12,9 +12,7 @@ import signal
 import subprocess
 import sys
 import time
-import urllib.request
 import venv
-import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -58,68 +56,6 @@ def environment(directory):
     return base, python
 
 
-def electron(directory):
-    return (
-        directory
-        / "node_modules/electron/dist"
-        / ("electron.exe" if os.name == "nt" else "electron")
-    )
-
-
-def npm_setup(directory, env):
-    lock = directory / "package-lock.json"
-    stamp = directory / "node_modules/.functional-environment"
-    fingerprint = TARGET + ":" + hashlib.sha256(lock.read_bytes()).hexdigest()
-    if stamp.exists() and stamp.read_text() == fingerprint and electron(directory).exists():
-        return
-    execute(["npm", "ci", "--no-audit", "--no-fund"], directory, env, timeout=1800)
-    # Electron 44 exposes an explicit installer instead of a postinstall hook.
-    if not electron(directory).exists():
-        execute(["node", "node_modules/electron/install.js"], directory, env, timeout=1800)
-    if not electron(directory).exists():
-        raise RuntimeError(f"Electron executable missing after setup: {directory}")
-    stamp.write_text(fingerprint)
-
-
-def drawio(directory, resource):
-    target = directory / "third_party/drawio/webapp"
-    if (target / "index.html").exists():
-        return
-    archive = directory / ".cache/functional/drawio.war"
-    archive.parent.mkdir(parents=True, exist_ok=True)
-    if not archive.exists():
-        temporary = archive.with_suffix(".download")
-        if os.name == "nt":
-            # Windows curl uses Schannel, including Windows' on-demand root updates.
-            # Keep TLS verification enabled; verify the pinned archive hash below too.
-            execute(
-                [
-                    "curl.exe",
-                    "--fail",
-                    "--location",
-                    "--max-time",
-                    "600",
-                    "--output",
-                    temporary,
-                    resource["url"],
-                ],
-                directory,
-                timeout=660,
-            )
-        else:
-            with urllib.request.urlopen(resource["url"], timeout=120) as response:
-                with temporary.open("wb") as output:
-                    shutil.copyfileobj(response, output)
-        temporary.replace(archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != resource["sha256"]:
-        raise RuntimeError(f"draw.io checksum mismatch: {archive}")
-    with zipfile.ZipFile(archive) as package:
-        package.extractall(target)
-    for name in ("WEB-INF", "META-INF"):
-        shutil.rmtree(target / name, ignore_errors=True)
-    archive.unlink()
-
-
 def setup(directory, manifest, suite, env):
     base, python = environment(directory)
     base.mkdir(parents=True, exist_ok=True)
@@ -134,10 +70,6 @@ def setup(directory, manifest, suite, env):
             execute([python, "-m", "pip", "check"], directory, env)
         stamp.write_text(fingerprint)
     if suite in ("unit", "ui"):
-        if manifest.get("nodeProject"):
-            npm_setup(directory, env)
-        if suite == "ui" and manifest.get("drawio"):
-            drawio(directory, manifest["drawio"])
         for command in manifest.get("prepareUI", []) if suite == "ui" else []:
             execute(command, directory, env)
     if suite == "windows-native":
@@ -215,11 +147,10 @@ def runtime_context(python, env, options=()):
     )
 
 
-def run_case(directory, manifest, case, report_dir, env, ui_tool):
+def run_case(directory, manifest, case, report_dir, env):
     base, python = environment(directory)
     replacements = {
         "python": str(python),
-        "electron": str(electron(directory) if manifest.get("nodeProject") else electron(ui_tool)),
     }
     command = [part.format(**replacements) for part in case["command"]]
     if case["suite"] == "ui" and os.name != "nt":
@@ -301,11 +232,10 @@ def main():
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("OPENASR", "OPENNOTES", "OPENDRAFTS", "OPENLOCALASR"))
+        if not key.startswith(("OPENASR", "OPENLOCALASR"))
     }
     if os.name == "nt":
         # PowerShell 7 adjusts this when it launches powershell.exe directly,
-        # but Python/Electron intermediaries inherit incompatible Core modules.
         # Let Windows PowerShell rebuild its own module search path in children.
         env = {key: value for key, value in env.items() if key.upper() != "PSMODULEPATH"}
     env.update(
@@ -313,17 +243,8 @@ def main():
         PYTHONUTF8="1",
         PIP_CACHE_DIR=str(cache / "pip"),
         npm_config_cache=str(cache / "npm"),
-        ELECTRON_CACHE=str(cache / "electron"),
-        electron_config_cache=str(cache / "electron"),
-        ELECTRON_GET_USE_PROXY="1",
     )
-    ui_tool = cache / "ui"
     if args.action == "setup":
-        if args.suite == "ui" and any(not m.get("nodeProject") for _, m, _ in selected):
-            ui_tool.mkdir(exist_ok=True)
-            for filename in ("package.json", "package-lock.json"):
-                shutil.copy2(ROOT / "tests/environments/ui" / filename, ui_tool / filename)
-            npm_setup(ui_tool, env)
         for directory, manifest in manifests:
             if any(item[0] == directory for item in selected):
                 setup(directory, manifest, args.suite, env)
@@ -351,7 +272,7 @@ def main():
         "cases": [],
     }
     for directory, manifest, case in selected:
-        report["cases"].append(run_case(directory, manifest, case, report_dir, env, ui_tool))
+        report["cases"].append(run_case(directory, manifest, case, report_dir, env))
         (report_dir / "report.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
         )

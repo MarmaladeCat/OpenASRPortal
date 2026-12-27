@@ -5,7 +5,7 @@ const destination = '/admin';
 async function request(path, body) {
   const response = await fetch('/v1/admin/auth/' + path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...window.settingsAccess?.headers },
     body: body === undefined ? undefined : JSON.stringify(body),
     redirect: 'error'
   });

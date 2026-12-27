@@ -6,7 +6,7 @@ Development/release acceptance follows this document and the [executable manifes
 
 ## Repository-local entry points
 
-Python 3.10+; browser regression tools use Node.js 22.13+/Electron, not service runtime dependencies. Linux UI uses Xvfb; Windows uses an isolated interactive desktop.
+Python 3.10+; browser regression tools use Node.js 22.13+/Playwright, not service runtime dependencies. Linux UI uses Xvfb; Windows uses an isolated interactive desktop.
 
 ```bash
 python scripts/test.py list --suite core

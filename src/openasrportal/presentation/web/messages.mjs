@@ -127,7 +127,6 @@ export const messages = {
   '云端 / 本地 ASR 服务': 'Cloud / local ASR services',
   '有效客户端 Key': 'Active client keys',
   '独立识别权限，可单独撤销': 'Independent recognition access; individually revocable',
-  '输入法 · Notes · Drafts': 'Input · Notes · Drafts',
   '使用派生 ASR Key': 'Use issued ASR keys',
   统一服务: 'Unified service',
   会话与协议隔离: 'Session and protocol isolation',

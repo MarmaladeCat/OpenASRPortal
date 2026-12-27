@@ -150,7 +150,7 @@ class DoubaoProvider(StreamingProvider):
         except InvalidStatusCode as error:
             raise ProviderError.upstream("豆包", error.status_code) from None
         payload = {
-            "user": {"uid": "opennotes"},
+            "user": {"uid": "openasrportal"},
             "audio": {"format": "pcm", "codec": "raw", "rate": 16000, "bits": 16, "channel": 1},
             "request": {
                 "model_name": "bigmodel",

@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**1.3.1** · Unified ASR gateway with HTTP/WebSocket v1, sessions, upstream profiles, client keys, hotwords, quotas, and a management UI. Connect cloud services or OpenLocalASR upstream.
+**1.14.0** · Unified ASR gateway with HTTP/WebSocket v1, sessions, upstream profiles, client keys, hotwords, quotas, and a management UI. Connect cloud services or OpenLocalASR upstream.
 
 ## Documentation
 
@@ -19,9 +19,9 @@ For system-wide dictation, use [OpenASRInput](https://github.com/MarmaladeCat/Op
 - **Implementation:** [architecture](docs/architecture.md).
 - **Source and delivery:** [development/releases](docs/development.md).
 - **Acceptance:** [testing requirements](docs/testing.md).
-- **Changes:** [1.3.1 release notes](docs/release.md).
+- **Changes:** [1.14.0 release notes](docs/release.md).
 
-Source requires Python 3.10+, without Node.js, Electron, or local models. Native packages include private Python. Default listening is loopback-only; first open `/admin`, set a management password, then derive client keys.
+Source requires Python 3.10+, without Node.js or local models. Native packages include private Python. Default listening is loopback-only; first open `/admin`, set a management password, then derive client keys.
 
 This repository owns dependencies, configuration, and `portal.db`; it never reads other product databases. English/Chinese docs are manually maintained; reviewed demonstration captures may enter source, but real data/credentials may not.
 

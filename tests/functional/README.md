@@ -17,6 +17,6 @@ python scripts/test.py setup --suite ui
 python scripts/test.py run --suite ui
 ```
 
-The entry prepares an independent venv with src/tests search paths. UI uses Electron 44.4.5; the runner sets OPENASRPORTAL_TEST_PYTHON and automatically uses Linux Xvfb. The host needs Xvfb/browser system libraries.
+The entry prepares an independent venv with src/tests search paths. UI uses Playwright 1.56.1 / Chromium; the runner sets OPENASRPORTAL_TEST_PYTHON and automatically uses Linux Xvfb. The host needs Xvfb/browser system libraries.
 
 All databases/credentials use temporary test-results/ directories, independent ports, and self-cleaning processes. Environments/downloads go to ignored .cache/. ARM64 runs core; Windows runs core/ui. Real cloud recognition and MSI service install/upgrade/uninstall need separate [acceptance](../../docs/testing.md). See [development](../../docs/development.md) for build preparation.

@@ -2,6 +2,7 @@
 
 import json
 import secrets
+import threading
 import time
 from collections import Counter
 
@@ -16,11 +17,8 @@ class HotwordConflict(ValueError):
 class HotwordStore:
     def __init__(self, store):
         self.store = store
-        import jieba
-
-        self.tokenizer = jieba.Tokenizer()
-        self.tokenizer.tmp_dir = str(store.path.parent)
-        self.tokenizer.cache_file = "jieba.cache"
+        self._tokenizer = None
+        self._tokenizer_lock = threading.Lock()
         with store.connection() as db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS hotword_settings "
@@ -47,6 +45,20 @@ class HotwordStore:
                 "(owner TEXT,dictionary_id TEXT,identity TEXT,text TEXT,weight INTEGER,"
                 "frequency REAL,position INTEGER,PRIMARY KEY(owner,dictionary_id,identity))"
             )
+
+    @property
+    def tokenizer(self):
+        # Only opted-in learning needs segmentation. Concurrent first finals
+        # must not allocate separate dictionaries in the same service.
+        with self._tokenizer_lock:
+            if self._tokenizer is None:
+                import jieba
+
+                tokenizer = jieba.Tokenizer()
+                tokenizer.tmp_dir = str(self.store.path.parent)
+                tokenizer.cache_file = "jieba.cache"
+                self._tokenizer = tokenizer
+            return self._tokenizer
 
     def settings(self, owner, db=None):
         if db is None:

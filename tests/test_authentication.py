@@ -51,6 +51,68 @@ class AuthenticationTests(unittest.IsolatedAsyncioTestCase):
             },
         )
 
+    async def test_remembered_login_requires_native_request_and_password_reset_revokes_it(self):
+        await self.setup()
+        path = "/v1/admin/auth/login"
+        status, login = await self.request(
+            "POST", path, {"password": PASSWORD}, headers={"X-Settings-Remember": "1"}
+        )
+        self.assertEqual(status, 200)
+        headers = {"X-Settings-Device": login["deviceToken"]}
+        self.assertNotIn(login["deviceToken"].encode(), self.store.path.read_bytes())
+        code, _ = await self.request("POST", path, {}, headers={**headers, "Sec-Fetch-Site": "same-origin"})
+        self.assertEqual(code, 403)
+        code, remembered = await self.request("POST", path, {}, headers=headers)
+        self.assertEqual(code, 200)
+        self.assertNotEqual(remembered["token"], login["token"])
+        self.store.auth.set_password(PASSWORD + " changed")
+        self.assertEqual((await self.request("POST", path, {}, headers=headers))[0], 401)
+
+    async def test_remote_settings_handles_die_with_listener_but_gateway_stays_up(self):
+        from openasrportal.settings_proxy import ManagementPage
+
+        await self.setup()
+        page = ManagementPage("OpenASRPortal", str(self.server.make_url("/")), remote=True)
+        # Exercise the real remote policy without exposing a test fixture on the LAN.
+        from unittest.mock import patch
+
+        from aiohttp import web
+
+        site = web.TCPSite
+        ready = asyncio.Event()
+        run = page.host.run
+
+        async def start(app, port, path, **kwargs):
+            await run(app, port, path, ready=lambda _: ready.set(), announce=False, **kwargs)
+
+        async def stop():
+            page.host.stopped.set()
+            await task
+
+        with (
+            patch.object(page.host, "run", start),
+            patch.object(web, "TCPSite", side_effect=lambda runner, host, port: site(runner, "127.0.0.1", port)),
+        ):
+            task = asyncio.create_task(page.run(0, False))
+            self.addAsyncCleanup(stop)
+            await asyncio.wait_for(ready.wait(), 5)
+            origin = next(url for url in page.host.origins if url.startswith("http://127.0.0.1:"))
+            login = origin + "/v1/admin/auth/login"
+            proof = {"X-Settings-Launch": page.host.key}
+            async with self.client.post(login, json={"password": PASSWORD}) as response:
+                self.assertEqual(response.status, 403)
+            async with self.client.post(login, headers=proof, json={"password": PASSWORD}) as response:
+                handle = (await response.json())["token"]
+            token = page.sessions[handle]
+            self.assertNotEqual(handle, token)
+            self.assertTrue(self.store.auth.authorized(token))
+            self.assertFalse(self.store.auth.authorized(handle))
+            async with self.client.post(origin + "/_settings/exit", headers=proof) as response:
+                self.assertEqual(response.status, 200)
+            await asyncio.wait_for(task, 5)
+            self.assertFalse(self.store.auth.authorized(token))
+            self.assertEqual((await self.request("GET", "/v1/admin/auth/status"))[0], 200)
+
     async def test_first_password_is_hashed_in_database_and_sessions_are_separate(self):
         async with self.client.get(
             self.server.make_url("/admin"), allow_redirects=False

@@ -18,7 +18,7 @@ python scripts/test.py setup --suite ui
 python scripts/test.py run --suite ui
 ```
 
-入口准备独立测试 venv，Python 搜索路径为 `src` 和 `tests`。UI 使用 Electron 44.4.5，执行器设置 `OPENASRPORTAL_TEST_PYTHON`，Linux 自动经 Xvfb 启动；主机须具备 Xvfb 和浏览器所需系统库。
+入口准备独立测试 venv，Python 搜索路径为 `src` 和 `tests`。UI 使用 Playwright 1.56.1 / Chromium，执行器设置 `OPENASRPORTAL_TEST_PYTHON`，Linux 自动经 Xvfb 启动；主机须具备 Xvfb 和浏览器所需系统库。
 
 测试数据库/凭据全部在 `test-results/` 的临时目录，进程使用独立端口并自行回收；
 环境/下载在 `.cache/`，不进 Git。ARM64 执行服务 `core`，Windows 执行 `core/ui`。

@@ -4,15 +4,14 @@ import argparse
 import os
 import sys
 
-from aiohttp import web
-
-from ..api.server import Portal
-from ..storage.store import Store
 from .paths import data_directory
 
 
 def application(args):
     """One composition root for foreground, systemd and Windows service hosts."""
+    from ..api.server import Portal
+    from ..storage.store import Store
+
     return Portal(Store(args.data_dir), listen_host=args.host).app()
 
 
@@ -22,12 +21,18 @@ def main():
 
         del sys.argv[1]
         return provision()
-    if sys.argv[1:2] == ["--open-setup"]:
+    if sys.argv[1:2] in (["--settings-local"], ["--settings-remote"]):
         from .onboarding import main as onboarding
 
-        del sys.argv[1]
-        return onboarding()
+        return onboarding(mode=sys.argv.pop(1))
+    if sys.argv[1:2] in (["--open-setup"], ["--open-admin"]):
+        from .onboarding import main as onboarding
+
+        return onboarding(admin=sys.argv.pop(1) == "--open-admin")
+    from aiohttp import web
+
     parser = argparse.ArgumentParser(description="OpenASRPortal independent speech service")
+    parser.epilog = "Settings: --settings-local or --settings-remote [--url URL | --url-file FILE]"
     parser.add_argument("--host", default=os.environ.get("OPENASRPORTAL_HOST", "127.0.0.1"))
     parser.add_argument("--ipv6", action="store_true", help="also bind all IPv6 interfaces")
     parser.add_argument(

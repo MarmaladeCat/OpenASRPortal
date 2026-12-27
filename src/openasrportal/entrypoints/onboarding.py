@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
+from ..desktop_window import open_window
+
 
 def setup_url(url):
     parsed = urlsplit(url)
@@ -25,10 +27,12 @@ def setup_url(url):
     return None if status["initialized"] else origin + "/admin/setup"
 
 
-def main():
+def main(*, admin=False, mode=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:10087/admin")
     parser.add_argument("--url-file", type=Path)
+    parser.add_argument("--settings-port", type=int)
+    parser.add_argument("--no-open", action="store_true")
     args = parser.parse_args()
     url = args.url
     if args.url_file:
@@ -39,6 +43,21 @@ def main():
             url = shortcut["InternetShortcut"]["URL"]
         else:
             url = text
+    if mode:
+        from ..settings_proxy import launch
+
+        remote = mode == "--settings-remote"
+        port = args.settings_port if args.settings_port is not None else (10187 if remote else 10287)
+        if not 0 <= port <= 65535:
+            parser.error("Invalid settings port")
+        return launch("OpenASRPortal", url, remote, port, not args.no_open)
+    if admin:
+        parsed = urlsplit(url)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username is not None:
+            parser.error("Invalid Portal management URL")
+        if not open_window(url, "OpenASRPortal"):
+            webbrowser.open(url)
+        return
     deadline = time.monotonic() + 20
     while True:
         try:
@@ -48,7 +67,7 @@ def main():
             if time.monotonic() >= deadline:
                 raise
             time.sleep(0.25)
-    if destination:
+    if destination and not open_window(destination, "OpenASRPortal"):
         webbrowser.open(destination)
 
 

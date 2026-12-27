@@ -6,11 +6,13 @@
 
 旧百炼 HTTP 档案读取时规范化为流式模型及 WSS 路径，保存时持久化；不要重新引入 HTTP 预览请求。百炼正常句号从 1 起算，映射到从 0 开始的内部音频顺序；忽略句号为 0 的心跳。流式用量按任务累计，不是每事件独立用量；只有正常完成且终止事件省略用量时，才用最后稳定分句报告结算。保留历史数据库预留列兼容，但新流不使用。Soniox 稳定词只累积一次，临时词替换后缀；端点/结束定稿不能重复文字。协议修改需配套提供商测试和双语配置契约。
 
-本服务源码使用 Python 3.10+、aiohttp 与本产品 SQLite。无需 Electron 或模型运行时；浏览器回归的工具另行安装。协议参考 [客户端 API](API.zh-CN.md) 和 [管理 API](MANAGEMENT.zh-CN.md)。
+本服务源码使用 Python 3.10+、aiohttp 与本产品 SQLite。无需 模型运行时；浏览器回归的工具另行安装。协议参考 [客户端 API](API.zh-CN.md) 和 [管理 API](MANAGEMENT.zh-CN.md)。
 
 ## 本地开发
 
-当前源码目录与迁移见 [安装生命周期](installation.zh-CN.md)。`openasrportal --provision-local-input --installed --client-id ID --output 文件` 是安装所有者命令，调用前停止服务并保护接收者交接文件。`openasrportal --open-setup --url-file 文件` 根据公开认证状态决定是否打开浏览器。合体构建器用 `python scripts/release.py --source-digest` 获取源码指纹。翻译目录由本产品独立维护；UI 测试覆盖两种语言下的首次设置与管理页面，确保不丢失草稿、不翻译用户数据。
+当前源码目录与迁移见 [安装生命周期](installation.zh-CN.md)。`openasrportal --provision-local-input --installed --client-id ID --output 文件` 是安装所有者命令，调用前停止服务并保护接收者交接文件。`openasrportal --open-setup --url-file 文件` 根据公开认证状态决定是否打开首次设置页。合体构建器用 `python scripts/release.py --source-digest` 获取源码指纹。翻译目录由本产品独立维护；UI 测试覆盖两种语言下的首次设置与管理页面，确保不丢失草稿、不翻译用户数据。
+
+在用户会话中执行 `openasrportal --settings-local` 或 `--settings-remote`。`settings_proxy.py` 通过回环地址联系运行中的服务，将本次启动的临时令牌映射到管理会话。只有本机原生启动器能申请或使用设备凭据；服务端只存摘要，重置密码即撤销。`--open-admin` 保留为直接访问入口。Windows 安装 `.[desktop]` 提供 WebView2 绑定；Linux 使用 `/usr/bin/python3`、GI 和 WebKitGTK 4.1，冻结构建中保留独立的 `desktop_window.py`。后台服务不加载图形工具包。分词器保持延迟初始化，避免未启用学习时占用内存。
 
 ```bash
 python3 -m venv .venv
@@ -46,7 +48,7 @@ deb 使用 Ubuntu 22.04 / SHA256 固定的 Python 3.12.10 / PyInstaller 6.16.0�
 
 Windows 还从经过哈希校验的 `msvc-runtime==14.51.36231` wheel 打包应用私有 Microsoft C++ 运行库及许可。DLL 放在私有 `python.exe` 旁；CPython 嵌入式 ZIP 本身缺少 SoXR 所需的 `MSVCP140.dll`。原生构建在生成 MSI 前实际执行转换与末尾 flush。这些私有运行库通过重建安装包更新，解包后的运行时按[测试约束](testing.zh-CN.md)验证。
 
-候选在 `.cache/build/artifacts/<系统>/<架构>/<变体>/`，发布到 `release/1.3.1/`。VERSION 与工具包版本均为 1.3.1。目录平铺 deb、镜像部署包、MSI、文档 ZIP、中英文 README、manifest.json 与 SHA256SUMS；Docker 包包含真实 image.tar 和手写部署说明。dist/ 不作为输出目录。
+候选在 `.cache/build/artifacts/<系统>/<架构>/<变体>/`，发布到 `release/1.14.0/`。VERSION 与工具包版本均为 1.14.0。目录平铺 deb、镜像部署包、MSI、文档 ZIP、中英文 README、manifest.json 与 SHA256SUMS；Docker 包包含真实 image.tar 和手写部署说明。dist/ 不作为输出目录。
 
 发布器检查来源、唯一候选、版本、架构和哈希后替换目录，同源的其他平台产物合并保留。构建成功不代表已完成服务安装、升级、卸载或真实识别验收；运行记录放 test-results/。
 

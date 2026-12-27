@@ -30,11 +30,13 @@ def import_notes(database, directory):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Import old Notes ASR profiles explicitly")
-    parser.add_argument("--notes-db", required=True)
+    parser = argparse.ArgumentParser(description="Import legacy ASR profiles explicitly")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--source-db")
+    source.add_argument("--notes-db", dest="source_db", help=argparse.SUPPRESS)
     parser.add_argument("--data-dir", default="data")
     args = parser.parse_args()
-    print("Imported profiles:", ", ".join(import_notes(args.notes_db, args.data_dir)))
+    print("Imported profiles:", ", ".join(import_notes(args.source_db, args.data_dir)))
 
 
 if __name__ == "__main__":

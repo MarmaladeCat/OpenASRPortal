@@ -3,8 +3,6 @@
 import hashlib
 from pathlib import Path
 
-import httpx
-
 from ..domain.dictionaries import FORMATS, MAX_BYTES, MAX_DICTIONARIES, MAX_WORDS, parse_dictionary
 
 SOURCES = [
@@ -116,6 +114,8 @@ async def source_content(identity):
     source = next((row for row in SOURCES if row["id"] == identity and row["url"]), None)
     if source is None:
         raise ValueError("未知的公开词库来源")
+    import httpx
+
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(10, connect=5), follow_redirects=False
     ) as client:

@@ -41,6 +41,8 @@ def main():
             str(ROOT / "packaging"),
             "--add-data",
             str(ROOT / "src/openasrportal/presentation") + ":openasrportal/presentation",
+            "--add-data",
+            str(ROOT / "src/openasrportal/desktop_window.py") + ":openasrportal",
             "--collect-all",
             "jieba",
             "--collect-all",

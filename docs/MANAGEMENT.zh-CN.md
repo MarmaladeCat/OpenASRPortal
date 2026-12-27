@@ -2,7 +2,7 @@
 
 [English](MANAGEMENT.md) | **简体中文**
 
-这是网页、OpenNotes、OpenDrafts 共同使用的公开管理协议，不是共享代码包。
+管理网页和已授权的管理客户端使用本公开管理协议。
 HTTP JSON，管理请求携带 `Authorization: Bearer <管理会话令牌>`，不是明文管理密码。
 首次设置和登录见下文；密码/Key 由数据库管理，不使用凭据环境变量。
 所有配置读取都脱敏，上游 Key 仅保留在 Portal。
@@ -129,7 +129,7 @@ LocalASR 档案只有 `endpoint`、`apiKey`、`useProxy`，不提供模型选择
 
 原生桌面消费者可通过自己的主进程使用同一 HTTP 管理协议：登录取得 `token/expiresInMs`，
 在内存中按 Portal origin 保存会话，退出调用 logout，过期重新登录；不保存管理员密码或将短期 token 当作静态 Key。
-浏览器请求必须同源，`Origin: null` 及其他页面来源被拒绝；不要在 Electron renderer 直接跨源调用管理 API。
+浏览器请求必须同源，`Origin: null` 及其他页面来源被拒绝；不要在 WebView 直接跨源调用管理 API。
 桌面主进程的 IPC 必须限制调用方与允许的管理操作，不提供任意 URL 代理，不取消服务端来源校验。
 旧配对接口仅用于已有客户端兼容；新独立客户端由用户配置识别 Key，Windows 联合安装的初始化由产品显式入口完成。
 
@@ -143,7 +143,7 @@ GET /admin 提供浏览器管理页面和同源静态资源。
 
 只有有效短期管理 token 可调用此管理协议，不能用于识别。旧静态管理 Key 不再生效。
 POST asr-keys 创建体为 `{"title":"本机输入法"}`，返回 id/title/prefix/createdAt/revoked 和一次性的 `key`。
-输入法、Drafts 或其他设备各自保存自己的 ASR Key。Key 可以有多个，识别权限不包含任何管理接口。
+各客户端分别保存自己的 ASR Key。Key 可以有多个，识别权限不包含任何管理接口。
 GET 列表没有完整 key 或 digest，`canReveal` 表示可否查看。认证仍基于 SHA-256 摘要。
 为了支持管理页查看与复制，原值使用 Fernet 认证加密保管；保管密钥在 data/asr-key-vault.key，权限 0600。
 `/secret` 仅接受管理会话，普通 ASR Key 无权限；返回设置 no-store。

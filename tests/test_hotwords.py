@@ -13,9 +13,9 @@ from support_auth import fixture_token
 from support_auth import portal_for_tests as Portal
 from test_portal import FakeProvider
 
-from openasrportal.domain.transcript import ProviderEvent
 from openasrportal.domain.config import validate_config
 from openasrportal.domain.hotwords import DEFAULTS, select_terms, validate_settings
+from openasrportal.domain.transcript import ProviderEvent
 from openasrportal.providers.bailian_asr import BailianProvider
 from openasrportal.providers.doubao_asr import DoubaoProvider
 from openasrportal.storage.store import Store
@@ -39,7 +39,9 @@ class HotwordStoreTests(unittest.TestCase):
         self.words.observe("alice", {"type": kind, "utteranceId": identity, "text": text})
 
     def test_opt_in_final_deduplication_and_word_segmentation(self):
-        self.final("disabled")
+        with patch.dict("sys.modules", {"jieba": None}):
+            Store(self.temp.name)
+            self.final("disabled")
         self.assertEqual(self.words.listing("alice")["learnedTerms"], [])
         self.words.update("alice", {"autoLearn": True, "minFrequency": 2}, 0)
         self.final("preview", kind="transcript.partial")

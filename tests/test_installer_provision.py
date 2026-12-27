@@ -1,7 +1,7 @@
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 from openasrportal.entrypoints.provision import provision
 from openasrportal.storage.store import Store

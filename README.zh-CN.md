@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-**1.3.1** · 统一语音识别接入服务。向客户端提供 HTTP/WebSocket v1，会话、上游档案、客户端 Key、热词、配额和管理网页；上游可连接云服务或 OpenLocalASR。
+**1.14.0** · 统一语音识别接入服务。向客户端提供 HTTP/WebSocket v1，会话、上游档案、客户端 Key、热词、配额和管理网页；上游可连接云服务或 OpenLocalASR。
 
 ## 文档导航
 
@@ -19,9 +19,9 @@
 - **内部实现**：[架构设计](docs/architecture.zh-CN.md)。
 - **源码和交付**：[开发与发布](docs/development.zh-CN.md)。
 - **验收要求**：[测试环境与约束](docs/testing.zh-CN.md)。
-- **版本变化**：[1.3.1 版本说明](docs/release.zh-CN.md)。
+- **版本变化**：[1.14.0 版本说明](docs/release.zh-CN.md)。
 
-源码服务需要 Python 3.10+，不需要 Node.js、Electron 或本地模型；原生安装包携带私有 Python。默认仅监听本机，首次打开 `/admin` 设置管理密码，再创建客户端 Key。
+源码服务需要 Python 3.10+，不需要 Node.js 或本地模型；原生安装包携带私有 Python。默认仅监听本机，首次打开 `/admin` 设置管理密码，再创建客户端 Key。
 
 本仓库独立管理依赖、配置与 `portal.db`，不读取其他产品数据库。文档人工维护，演示截图可纳入源码；真实数据和凭据不可提交。
 

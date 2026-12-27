@@ -2,6 +2,14 @@
 
 [English](user-guide.md) | **简体中文**
 
+## 独立管理窗口
+
+启动后台服务后，在 Linux 应用菜单或 Windows 开始菜单搜索 OpenASRPortal。**设置页面-本地**（`openasrportal --settings-local`）打开回环端口 10287 的窗口；**设置页面-远程**（`openasrportal --settings-remote`）监听 `0.0.0.0:10187`。自定义后台端口可追加 `--url http://127.0.0.1:12087/admin`；`--settings-port` 只改本次设置端口。无桌面环境加 `--no-open` 打印链接。
+
+首次使用设置管理密码，已有密码继续有效。本机成功输入密码后，30 天内可留空点登录；重置密码会撤销记住的登录。远程每次都要密码，请选择能访问的网卡地址，复制包含 `#` 片段的完整链接。HTTP 不加密，限可信网络或私有隧道使用。点击**退出设置**或关闭原生窗口后，本次临时端口关闭，网关继续运行。浏览器中请使用退出按钮。原有业务端口上的 `/admin` 仍可单独访问。
+
+Windows 使用 WebView2（源码安装选择 `.[desktop]`）。Linux 使用 WebKitGTK 4.1 和 Python GI（Debian 安装 `python3-gi`、`gir1.2-webkit2-4.1`）。缺少组件、管理远端地址或设置 `OPENASR_UI=browser` 时使用浏览器。
+
 ## HTTP/HTTPS 代理
 
 “测试代理”使用当前填写的设置，不会保存。可选择 HTTPS 测试目标（默认 `https://example.com/`）；面板显示是否可用及完整请求耗时，包含代理连接、TLS 和目标响应。成功只证明该目标可达，不代表所有 ASR 提供商可用。修改设置会清除显示结果；仅在代理地址相同时复用已保存认证。
@@ -12,7 +20,7 @@
 
 在每个上游档案中勾选“使用全局 Proxy 代理”并保存，所有提供商的连接测试和新识别连接均遵循此选择。代理不可用或未配置时直接报错，不会绕过代理；未勾选的档案直连。全局地址留空可移除代理；已建立的识别连接保持原路径。HTTPS 表示连接代理本身也使用 TLS，WSS 流量还会校验上游证书；私有代理证书应加入服务所在机器的受信任 CA 存储。
 
-适用版本：**1.3.1**。本文面向安装服务、配置识别上游和管理客户端的用户。客户端开发见 [识别 API](API.zh-CN.md)，自动化管理见 [管理协议](MANAGEMENT.zh-CN.md)。项目采用 [GPL v3](../LICENSE)。
+适用版本：**1.14.0**。本文面向安装服务、配置识别上游和管理客户端的用户。客户端开发见 [识别 API](API.zh-CN.md)，自动化管理见 [管理协议](MANAGEMENT.zh-CN.md)。项目采用 [GPL v3](../LICENSE)。
 
 服务开通、API Key 获取及对应的 Portal 填写步骤分别见 [豆包语音 API 开通指南](doubao-api-setup.zh-CN.md)和 [阿里云百炼 API 开通指南](bailian-api-setup.zh-CN.md)。
 
@@ -35,7 +43,7 @@
 ### 1.1 Portal 在系统中的位置
 
 ```text
-Input / Notes / Drafts / 自有客户端
+Input / 自有客户端
          │ Portal 地址 + 客户端 ASR Key
          ▼
 Portal：鉴权 → 选择上游档案 → 会话与计量 → 统一识别事件
@@ -46,7 +54,7 @@ Portal：鉴权 → 选择上游档案 → 会话与计量 → 统一识别事�
 
 Portal 是服务，不采集麦克风，也不向其他软件输入文字。客户端把音频发给它，它再调用识别上游。上游档案是“提供商、端点、模型、凭据和选项”的组合；一个提供商可有多张档案，以不同配置 ID 区分。
 
-Portal 自己管理 `portal.db` 和 Key 保管文件。笔记、草稿和模型权重分别归 Notes、Drafts 和 LocalASR，不能把这些产品的数据库放进 Portal 当作统一存储。
+Portal 自己管理 `portal.db` 和 Key 保管文件。LocalASR 独立管理模型权重。
 
 ### 1.2 三种凭据不要混用
 
@@ -56,13 +64,13 @@ Portal 自己管理 `portal.db` 和 Key 保管文件。笔记、草稿和模型�
 | 客户端 ASR Key                 | 录音客户端或使用者 | 获取识别档案、创建自己的会话、管理自己的个人热词 |
 | 云提供商 / LocalASR Key        | Portal 上游配置    | Portal 连接实际识别引擎，不分发给普通客户端      |
 
-管理密码不会成为客户端识别 Key；同一人的 Notes 登录密钥也与 Portal 无关。退出管理只撤销当前管理会话，不会撤销已派发的识别 Key。
+管理密码不会成为客户端识别 Key。退出管理只撤销当前管理会话，不会撤销已派发的识别 Key。
 
 ### 1.3 默认档案与固定档案
 
 客户端不指定 `profileId` 时采用 Portal 默认档案；指定 ID 时固定到对应档案。默认上游被停用、删除或额度用尽后，Portal 按排序选择下一可用档案；**不把正在进行的录音无缝迁移到另一模型**。固定档案的客户端也不会偷偷改用其他档案。
 
-Input 可在界面选择跟随默认；Notes/Drafts 0.14.0 的界面需要显式选中一张档案，其“无配置”表示关闭语音。这一客户端差异不能通过只改 Portal 默认来消除。
+Input 可选择跟随默认或固定一张档案。更改 Portal 默认档案不会影响已固定档案的客户端。
 
 ## 2. 安装与配置
 
@@ -74,7 +82,7 @@ Windows 常规使用原生 MSI 服务；Linux 单机可用 deb，需要容器化
 
 ### 2.2 Windows：安装系统服务
 
-1. 运行 `OpenASRPortal_1.3.1_windows_amd64.msi`，按向导授权安装服务。
+1. 运行 `OpenASRPortal_1.14.0_windows_amd64.msi`，按向导授权安装服务。
 2. 在浏览器打开 `http://127.0.0.1:10087/admin`。若端口已被占用，先确认是否已有 Portal 实例，避免初始化到错误服务。
 3. 完成第 2.5 节的首次密码、上游和客户端设置。
 4. 通过 Windows“服务”查看 OpenASRPortal 的运行状态。关闭浏览器不会停止服务。
@@ -90,7 +98,7 @@ Windows 常规使用原生 MSI 服务；Linux 单机可用 deb，需要容器化
 在下载目录执行，ARM64 替换为对应文件：
 
 ```bash
-sudo apt install ./OpenASRPortal_1.3.1_linux_amd64.deb
+sudo apt install ./OpenASRPortal_1.14.0_linux_amd64.deb
 systemctl status openasrportal
 curl http://127.0.0.1:10087/health
 ```
@@ -103,7 +111,7 @@ curl http://127.0.0.1:10087/health
 
 ### 2.4 Linux：Docker 镜像包
 
-解压对应架构的 `OpenASRPortal_1.3.1_linux_amd64.tar.gz`，进入包内 `OpenASRPortal` 目录：
+解压对应架构的 `OpenASRPortal_1.14.0_linux_amd64.tar.gz`，进入包内 `OpenASRPortal` 目录：
 
 ```bash
 docker load -i image.tar
@@ -327,3 +335,9 @@ sudo -u openasrportal /usr/bin/openasrportal --data-dir /var/lib/OpenASR/portal/
 核对 origin、所连接实例和短期会话是否过期；频繁尝试可能触发限流。网页管理要求同源，请从实际 Portal 的 `/admin` 打开，不从本地下载 HTML 或其他站点跨源提交。
 
 问题反馈提供部署方式、端口、操作步骤、错误码和 requestId，并移除密码、Key、数据库及私钥。真实识别、服务安装与 HTTPS 的验收边界见 [测试说明](testing.zh-CN.md)。
+
+## 主题商店
+
+商店提供经典蓝、GitHub、冰川蓝、松木玫瑰、常青、宣纸、潮墨、竹影和紫藤。在 Portal、Input、LocalASR 和独立下载器中分别安装同一份 `.json.openasr_theme` 文件，即可使用相同的亮暗配色。常青对应 Portal 的默认配色，经典蓝对应官网配色。
+
+从“管理页 → 服务概览”打开“主题商店”。点“预览”试色，关闭商店取消预览；点“安装”立即启用。也可以选择“从文件安装”，导入官网主题或自制的 OpenASR v1 JSON（最大 16 KiB，最多 32 款）。同名不同配色需改名。“使用”切换，“移除”卸载，“恢复内置配色”保留已安装主题。亮暗模式独立切换。主题保存在当前浏览器或系统 WebView 的站点数据中；更换端口或清理数据后需要重新安装。

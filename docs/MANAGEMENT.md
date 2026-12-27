@@ -2,7 +2,7 @@
 
 **English** | [简体中文](MANAGEMENT.zh-CN.md)
 
-The public management protocol shared by the web UI, OpenNotes, and OpenDrafts, not a shared code package. HTTP JSON requests use `Authorization: Bearer <management-session-token>`, never the plaintext password. Setup/login are below. Passwords/keys are database-managed, not credential environment variables. Reads are sanitized; upstream keys stay in Portal.
+The web UI and authorized management clients use this public management protocol. HTTP JSON requests use `Authorization: Bearer <management-session-token>`, never the plaintext password. Setup/login are below. Passwords/keys are database-managed, not credential environment variables. Reads are sanitized; upstream keys stay in Portal.
 
 ## Endpoints
 
@@ -114,13 +114,13 @@ The first profile becomes default. settings can explicitly update the default an
 
 Setup/login require application/json and same-origin browser requests. Setup challenges bind caller and Host; forwarded proxy headers do not establish loopback. Pairings expire in ten minutes; old pairings cannot reclaim revoked keys. All auth responses are no-store. See [user guide](user-guide.md) for installation/password recovery.
 
-Native desktop consumers use this HTTP protocol through their main process. Store token/expiresInMs in memory per Portal origin, logout explicitly, and relogin after expiry. Never persist admin passwords or treat short tokens as static keys. Browser requests must be same-origin; Origin:null and other origins are rejected. Electron renderers must not directly make cross-origin management requests. Main-process IPC restricts callers and allowed operations, never arbitrary URL proxying or disabled server origin checks. Legacy pairing remains for old clients; new standalone clients use configured ASR keys, and Windows combined installation uses explicit product entry points.
+Native desktop consumers use this HTTP protocol through their main process. Store token/expiresInMs in memory per Portal origin, logout explicitly, and relogin after expiry. Never persist admin passwords or treat short tokens as static keys. Browser requests must be same-origin; Origin:null and other origins are rejected. WebViews must not directly make cross-origin management requests. Main-process IPC restricts callers and allowed operations, never arbitrary URL proxying or disabled server origin checks. Legacy pairing remains for old clients; new standalone clients use configured ASR keys, and Windows combined installation uses explicit product entry points.
 
 GET /admin serves UI/same-origin assets. Users log in with the password. An authenticated launcher can POST /v1/admin/ui-tickets for a single-use 60-second ticket. The page exchanges a fragment ticket at /v1/admin/ui-session for a short management token, then immediately removes the fragment. It authorizes management, not recognition. Static resources contain no runtime keys.
 
 ## Multiple ASR keys
 
-Only valid short management tokens authorize this protocol; old static admin keys no longer work. POST asr-keys with `{"title":"Local input method"}` returns id/title/prefix/createdAt/revoked and one-time `key`. Input, Drafts, and other devices store their own ASR keys. Multiple keys are supported; none grants management.
+Only valid short management tokens authorize this protocol; old static admin keys no longer work. POST asr-keys with `{"title":"Local input method"}` returns id/title/prefix/createdAt/revoked and one-time `key`. Each client stores its own ASR key. Multiple keys are supported; none grants management.
 
 GET lists contain no full key/digest; canReveal indicates reveal capability. Authentication still uses SHA-256 digests. For admin reveal/copy, originals are Fernet-authenticated encrypted, with vault key data/asr-key-vault.key, permissions 0600. `/secret` accepts only management sessions and is no-store.
 

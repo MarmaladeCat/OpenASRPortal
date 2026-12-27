@@ -1,5 +1,5 @@
 // Real first-run UI and password login; isolated fake provider, no installed service.
-const { app, BrowserWindow } = require('electron');
+const browser = require('./browser.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,12 +9,8 @@ const { createInterface } = require('node:readline');
 const root = path.resolve(__dirname, '..');
 const results = path.join(root, 'test-results', 'database-auth-ui');
 fs.mkdirSync(results, { recursive: true });
-app.setPath('userData', fs.mkdtempSync(path.join(root, 'test-results', 'setup-ui-browser-')));
-app.disableHardwareAcceleration();
-if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'x11');
-app.on('window-all-closed', () => {});
 let window, server;
-const js = (code) => window.webContents.executeJavaScript(code);
+const js = (code) => window.evaluate(code);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function wait(code) {
   for (let attempt = 0; attempt < 300; attempt++) {
@@ -24,7 +20,6 @@ async function wait(code) {
   throw new Error('UI timeout: ' + code);
 }
 async function run() {
-  await app.whenReady();
   server = spawn(
     process.env.OPENASRPORTAL_TEST_PYTHON || 'python3',
     ['tests/serve_management_ui.py', '--fresh'],
@@ -48,34 +43,30 @@ async function run() {
   });
   assert.equal(response.status, 201);
   const pairing = await response.json();
-  window = new BrowserWindow({
-    show: false,
-    width: 1000,
-    height: 900,
-    webPreferences: { nodeIntegration: false, contextIsolation: true, backgroundThrottling: false }
-  });
+  window = await browser.page(1000, 900);
   const errors = [];
-  window.webContents.on('console-message', (_event, level, message) => {
-    if (level >= 3) errors.push(message);
+  window.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
   });
-  await window.loadURL(ready.url + '/admin');
+  await window.goto(ready.url + '/admin');
   await require('./language_ui.cjs').language(window, 'zh-CN');
-  assert.equal(new URL(window.webContents.getURL()).pathname, '/admin/setup');
+  assert.equal(new URL(window.url()).pathname, '/admin/setup');
   await wait('document.getElementById("setup-status").textContent.includes("请设置")');
+  await require('./themes.cjs')(window);
   assert.equal(await js('document.getElementById("setup-pair-code")'), null);
   await require('./shell_ui.cjs').checkAuth(window, results, 'setup');
-  await window.setContentSize(390, 900);
+  await window.resize(390, 900);
   await sleep(150);
   assert.equal(await js('document.documentElement.scrollWidth <= innerWidth'), true);
   fs.writeFileSync(
     path.join(results, 'first-run-mobile.png'),
-    (await window.webContents.capturePage()).toPNG()
+    await window.screenshot()
   );
-  window.setContentSize(1000, 900);
+  await window.resize(1000, 900);
   await sleep(150);
   fs.writeFileSync(
     path.join(results, 'first-run-password.png'),
-    (await window.webContents.capturePage()).toPNG()
+    await window.screenshot()
   );
   await js(`document.getElementById('setup-password').value='User defined password 2026!';
     document.getElementById('setup-confirm').value='Different password 2026!';
@@ -92,7 +83,7 @@ async function run() {
   );
   fs.writeFileSync(
     path.join(results, 'first-run-english.png'),
-    (await window.webContents.capturePage()).toPNG()
+    await window.screenshot()
   );
   await require('./language_ui.cjs').language(window, 'zh-CN');
   await js(`document.getElementById('setup-confirm').value='User defined password 2026!';
@@ -108,7 +99,7 @@ async function run() {
   assert.equal((await claim.json()).state, 'pending');
   fs.writeFileSync(
     path.join(results, 'paired-management.png'),
-    (await window.webContents.capturePage()).toPNG()
+    await window.screenshot()
   );
   const oldToken = await js('sessionStorage.getItem("openasrportal-admin-session")');
   await require('./language_ui.cjs').verifyLanguages(window);
@@ -162,7 +153,6 @@ run()
     finish(1);
   });
 async function finish(code) {
-  if (window && !window.isDestroyed()) window.destroy();
   if (server && server.exitCode === null && server.signalCode === null) {
     const exited = once(server, 'exit');
     server.kill('SIGINT');
@@ -172,5 +162,5 @@ async function finish(code) {
       await exited;
     }
   }
-  app.exit(code);
+  return browser.finish(code);
 }

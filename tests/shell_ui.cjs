@@ -6,15 +6,15 @@ const { language } = require('./language_ui.cjs');
 const navigation = require('./navigation_ui.cjs');
 
 module.exports = async function checkShell(window, root, wait) {
-  const js = (code) => window.webContents.executeJavaScript(code);
+  const js = (code) => window.evaluate(code);
   const directory = fs.mkdtempSync(path.join(root, 'test-results', 'portal-shell-'));
   const frames = () =>
     js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
   const pages = ['overview', 'upstream', 'downstream', 'usage', 'public', 'access', 'proxy'];
   const results = [];
   const errors = [];
-  window.webContents.on('console-message', (_event, level, message) => {
-    if (level === 3) errors.push(message);
+  window.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
   });
   for (const locale of ['en', 'zh-CN']) {
     await language(window, locale);
@@ -23,9 +23,9 @@ module.exports = async function checkShell(window, root, wait) {
         document.querySelector('[data-color-mode]').dispatchEvent(new Event('change'));`);
       assert.equal(await js('document.documentElement.dataset.mode'), mode);
       for (const width of [1280, 360]) {
-        window.setContentSize(width, 900);
+        await window.resize(width, 900);
         for (const zoom of [0.8, 1, 2]) {
-          window.webContents.setZoomFactor(zoom);
+          await window.resize(undefined, undefined, zoom);
           await frames();
           for (const page of pages) {
             await js(`document.getElementById('tab-${page}').click()`);
@@ -57,7 +57,7 @@ module.exports = async function checkShell(window, root, wait) {
               await frames();
               fs.writeFileSync(
                 path.join(directory, `${locale}-${mode}-${width}-${zoom}-${page}.png`),
-                (await window.webContents.capturePage()).toPNG()
+                await window.screenshot()
               );
             }
           }
@@ -65,13 +65,12 @@ module.exports = async function checkShell(window, root, wait) {
       }
     }
   }
-  window.webContents.setZoomFactor(1);
-  window.setContentSize(360, 900);
+  await window.resize(undefined, undefined, 1);
+  await window.resize(360, 900);
   await language(window, 'en');
   // Reload restores a late tab and scrolls it into view without stealing keyboard focus.
-  await js(
-    'document.getElementById("tab-proxy").click();document.getElementById("refresh").click()'
-  );
+  await js('document.getElementById("tab-proxy").click()');
+  await Promise.all([window.waitForEvent('load'), window.click('#refresh')]);
   await wait('!document.getElementById("workspace").hidden');
   await frames();
   assert.equal(await js('document.documentElement.dataset.mode'), 'dark');
@@ -95,20 +94,17 @@ module.exports = async function checkShell(window, root, wait) {
   await wait('document.querySelectorAll("#usage-summary article").length === 6');
   await wait('document.getElementById("connection-badge").dataset.state === "connected"');
   let blocked = 0;
-  window.webContents.session.webRequest.onBeforeRequest(
-    { urls: ['*://127.0.0.1/*'] },
-    (_details, callback) => {
-      blocked++;
-      callback({ cancel: true });
-    }
-  );
+  await window.route('**/*', route => {
+    blocked++;
+    return route.abort();
+  });
   try {
     await js('document.getElementById("usage-form").requestSubmit()');
     await wait('document.getElementById("connection-badge").dataset.state === "error"');
     assert.ok(blocked > 0, 'A browser request actually reached the fault injection');
     assert.ok(await js('document.getElementById("management-latency").textContent.endsWith("—")'));
   } finally {
-    window.webContents.session.webRequest.onBeforeRequest(null);
+    await window.unrouteAll();
   }
   await js('document.getElementById("usage-form").requestSubmit()');
   await wait('document.getElementById("connection-badge").dataset.state === "connected"');
@@ -134,16 +130,16 @@ module.exports = async function checkShell(window, root, wait) {
 };
 
 module.exports.checkAuth = async function checkAuth(window, directory, page) {
-  const js = (code) => window.webContents.executeJavaScript(code);
+  const js = (code) => window.evaluate(code);
   for (const locale of ['en', 'zh-CN']) {
     await language(window, locale);
     for (const mode of ['light', 'dark']) {
       await js(`document.querySelector('[data-color-mode]').value='${mode}';
         document.querySelector('[data-color-mode]').dispatchEvent(new Event('change'));`);
       for (const width of [1280, 360]) {
-        window.setContentSize(width, 900);
+        await window.resize(width, 900);
         for (const zoom of [0.8, 1, 2]) {
-          window.webContents.setZoomFactor(zoom);
+          await window.resize(undefined, undefined, zoom);
           await js(
             'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
           );
@@ -156,14 +152,14 @@ module.exports.checkAuth = async function checkAuth(window, directory, page) {
           if (zoom === 1 || zoom === 2)
             fs.writeFileSync(
               path.join(directory, `${page}-${locale}-${mode}-${width}-${zoom}.png`),
-              (await window.webContents.capturePage()).toPNG()
+              await window.screenshot()
             );
         }
       }
     }
   }
-  window.webContents.setZoomFactor(1);
-  window.setContentSize(1000, 900);
+  await window.resize(undefined, undefined, 1);
+  await window.resize(1000, 900);
   await language(window, 'zh-CN');
   console.log(`PASS ${page} appearance/layout: 24 combinations`);
 };

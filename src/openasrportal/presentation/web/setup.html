@@ -4,12 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>OpenASRPortal · 首次设置管理密码</title>
+    <script src="/admin/settings-access.js"></script>
     <link rel="icon" href="/admin/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/admin/style.css" />
   </head>
   <body class="setup-page">
     <main class="setup-card">
       <div class="setup-controls">
+        <button type="button" data-theme-store="portal" translate="no">Themes</button>
         <select class="appearance-switch" data-color-mode aria-label="外观">
           <option value="system">跟随系统</option>
           <option value="light">浅色</option>
@@ -61,5 +63,6 @@
       </p>
     </main>
     <script type="module" src="/admin/setup.js"></script>
+    <script type="module" src="/admin/themes.mjs"></script>
   </body>
 </html>

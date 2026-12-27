@@ -28,7 +28,7 @@ const measure = `(() => {
 })()`;
 
 module.exports = async function checkNavigation(window, root, wait) {
-  const js = (code) => window.webContents.executeJavaScript(code);
+  const js = (code) => window.evaluate(code);
   const directory = fs.mkdtempSync(path.join(root, 'test-results', 'navigation-visibility-'));
   const results = [],
     failures = [];
@@ -42,7 +42,7 @@ module.exports = async function checkNavigation(window, root, wait) {
   })`);
   const reload = async () => {
     await js('window.navigationReloadMarker=true');
-    window.reload();
+    await window.reload();
     await wait(`!window.navigationReloadMarker && document.getElementById('workspace') &&
       !document.getElementById('workspace').hidden &&
       document.querySelectorAll('#usage-summary article').length===6`);
@@ -50,20 +50,19 @@ module.exports = async function checkNavigation(window, root, wait) {
   };
   try {
     for (const locale of ['en', 'zh-CN']) {
-      window.webContents.setZoomFactor(1);
-      window.setContentSize(360, 800);
+      await window.resize(undefined, undefined, 1);
+      await window.resize(360, 800);
       await language(window, locale);
       await js(`document.getElementById('tab-usage').click()`);
       await reload();
       let release;
-      const pending = new Promise((resolve) => {
-        window.webContents.session.webRequest.onBeforeRequest(
-          { urls: ['*://127.0.0.1/v1/admin/hotwords/public-dictionaries'] },
-          (_details, callback) => {
-            release = () => callback({});
-            resolve();
-          }
-        );
+      let notify;
+      const pending = new Promise(resolve => { notify = resolve; });
+      const gate = new Promise(resolve => { release = resolve; });
+      await window.route('**/v1/admin/hotwords/public-dictionaries', async route => {
+        notify();
+        await gate;
+        await route.continue();
       });
       try {
         await js(`document.getElementById('tab-public').click()`);
@@ -90,11 +89,11 @@ module.exports = async function checkNavigation(window, root, wait) {
           );
         fs.writeFileSync(
           path.join(directory, `${locale}-public.png`),
-          (await window.webContents.capturePage()).toPNG()
+          await window.screenshot()
         );
       } finally {
         if (release) release();
-        window.webContents.session.webRequest.onBeforeRequest(null);
+        await window.unrouteAll();
       }
       for (const [width, height, zoom] of [
         [1280, 720, 1.5],
@@ -102,8 +101,8 @@ module.exports = async function checkNavigation(window, root, wait) {
         [1280, 720, 2],
         [360, 800, 2]
       ]) {
-        window.setContentSize(width, height);
-        window.webContents.setZoomFactor(zoom);
+        await window.resize(width, height);
+        await window.resize(undefined, undefined, zoom);
         await settle();
         await js(`document.getElementById('tab-proxy').click()`);
         await reload();
@@ -121,7 +120,7 @@ module.exports = async function checkNavigation(window, root, wait) {
         results.push({ locale, width, height, zoom, scenario: 'reload', restored, stable });
         fs.writeFileSync(
           path.join(directory, `${locale}-${width}-${zoom}-reload.png`),
-          (await window.webContents.capturePage()).toPNG()
+          await window.screenshot()
         );
         // Trusted wheel input must relinquish auto-reveal, even on a later size change.
         if (width === 1280 && zoom === 1.5) {
@@ -133,18 +132,8 @@ module.exports = async function checkNavigation(window, root, wait) {
             window.navigationWheel=false;
             document.querySelector('.sidebar').addEventListener('wheel',e=>window.navigationWheel=e.isTrusted,{once:true});
             return {x:r.left+30,y:r.top+30};})()`);
-          window.webContents.debugger.attach('1.3');
-          try {
-            await window.webContents.debugger.sendCommand('Input.dispatchMouseEvent', {
-              type: 'mouseWheel',
-              x: pointer.x,
-              y: pointer.y,
-              deltaY: -120,
-              deltaX: 0
-            });
-          } finally {
-            window.webContents.debugger.detach();
-          }
+          await window.mouse.move(pointer.x, pointer.y);
+          await window.mouse.wheel(0, -120);
           await wait('window.navigationWheel');
           await settle();
           const manual = await js(measure);
@@ -180,7 +169,7 @@ module.exports = async function checkNavigation(window, root, wait) {
 module.exports.measure = measure;
 
 module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) {
-  const js = (code) => window.webContents.executeJavaScript(code);
+  const js = (code) => window.evaluate(code);
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const directory = fs.mkdtempSync(path.join(root, 'test-results', 'navigation-keyboard-'));
   const results = [],
@@ -189,14 +178,11 @@ module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) 
     if (!value) failures.push(message);
   };
   const key = async (keyCode) => {
-    window.webContents.sendInputEvent({ type: 'keyDown', keyCode });
-    window.webContents.sendInputEvent({ type: 'keyUp', keyCode });
+    await window.keyboard.press(keyCode);
     await sleep(150);
   };
-  window.show();
-  window.focus();
-  window.webContents.focus();
-  window.webContents.setZoomFactor(1.5);
+  await window.bringToFront();
+  await window.resize(undefined, undefined, 1.5);
   await wait('document.querySelectorAll("#usage-summary article").length===6');
   assert.equal(
     await js('fetch("/admin/app.js").then(r=>r.text())'),
@@ -210,14 +196,14 @@ module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) 
     for (const locale of ['en', 'zh-CN']) {
       await language(window, locale);
       for (const method of ['End', 'Home', 'Arrow', 'Click']) {
-        window.setContentSize(1280, 720);
+        await window.resize(1280, 720);
         await js(`document.getElementById('keyboard-size-fixture')?.remove()`);
         await sleep(200);
         await js(`document.getElementById('tab-upstream').click();window.keyboardTrace=[]`);
         if (method === 'End' || method === 'Home') await key(method);
         else if (method === 'Arrow') {
           await js(`document.getElementById('tab-access').click()`);
-          await key('Right');
+          await key('ArrowRight');
         } else await js(`document.getElementById('tab-proxy').click()`);
         const selection = await js('window.keyboardTrace');
         await key('Tab');
@@ -237,7 +223,7 @@ module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) 
             selection.some((e) => e.trusted && e.prevented),
             `${context}: selection key was not trusted and consumed`
           );
-        window.setContentSize(1280, 480);
+        await window.resize(1280, 480);
         await sleep(300);
         const shortened = await js(measure);
         check(shortened.visible, `${context}: real shortened window clipped selection`);
@@ -263,7 +249,7 @@ module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) 
           );
           fs.writeFileSync(
             path.join(directory, `${locale}-${method}.png`),
-            (await window.webContents.capturePage()).toPNG()
+            await window.screenshot()
           );
         }
         results.push({ locale, method, selection, before, shortened, asynchronous });
@@ -271,7 +257,7 @@ module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) 
       // These trusted keys target the sidebar itself, not a tab handler. Their
       // default scrolling intent must still suppress resize-driven correction.
       for (const manualKey of ['Home', 'End', 'PageUp', 'PageDown']) {
-        window.setContentSize(1280, 720);
+        await window.resize(1280, 720);
         await js(`document.getElementById('keyboard-size-fixture')?.remove()`);
         await sleep(200);
         await js(`(() => {document.getElementById('tab-proxy').click();
@@ -281,7 +267,7 @@ module.exports.checkKeyboard = async function checkKeyboard(window, root, wait) 
         await sleep(200);
         const trace = await js('window.keyboardTrace');
         const before = await js(measure);
-        window.setContentSize(1280, 480);
+        await window.resize(1280, 480);
         await sleep(300);
         const after = await js(measure);
         check(

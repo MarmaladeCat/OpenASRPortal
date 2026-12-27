@@ -295,7 +295,8 @@ function concealKeys() {
 let keepSelectedTabVisible = true;
 let navigationFrame = 0;
 function revealSelectedTab() {
-  if (!keepSelectedTabVisible || byId('workspace').hidden) return;
+  const workspace = byId('workspace');
+  if (!keepSelectedTabVisible || !workspace || workspace.hidden) return;
   const nav = byId('admin-nav');
   const selected = nav.querySelector('[aria-selected="true"]');
   if (!selected) return;
@@ -417,7 +418,7 @@ async function request(path, method = 'GET', body, anonymous = false) {
       method,
       headers: {
         'Content-Type': 'application/json',
-        ...(anonymous ? {} : { Authorization: 'Bearer ' + credential })
+        ...(anonymous ? window.settingsAccess?.headers : { Authorization: 'Bearer ' + credential })
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: 'error'
@@ -457,7 +458,7 @@ async function refresh() {
   byId('connection-badge').dataset.state = 'connected';
   // The restored tab was hidden while authentication was pending.
   scheduleNavigationReveal();
-  byId('service-origin').value = location.origin;
+  byId('service-origin').value = window.settingsAccess?.serviceOrigin || location.origin;
   const selectedProvider = byId('provider').value;
   byId('provider').replaceChildren(
     ...descriptor.providers.map((provider) => new Option(provider.title, provider.id))

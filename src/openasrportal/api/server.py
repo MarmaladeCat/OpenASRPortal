@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
-import httpx
 from aiohttp import WSMsgType, web
 
 from ..application.dictionary_sources import catalog, seed_public_dictionaries, source_content
@@ -218,6 +217,8 @@ class Portal:
 
     async def auth_setup(self, request):
         self.browser_origin(request)
+        if request.headers.get("X-Settings-Remember") == "1":
+            self.native_local(request)
         if self.store.auth.initialized():
             raise AuthError("ALREADY_INITIALIZED", "管理密码已经设置，请登录", 409)
         if request.content_type != "application/json":
@@ -239,16 +240,27 @@ class Portal:
         if code is not None and (not isinstance(code, str) or len(code) != 10):
             raise PortalError("INVALID_REQUEST", "输入法配对码无效")
         result = await asyncio.to_thread(self.store.auth.setup, password, code)
+        if request.headers.get("X-Settings-Remember") == "1":
+            result["deviceToken"] = self.store.auth.remember(result["token"])
         return web.json_response(result, status=201)
 
     async def auth_login(self, request):
         self.browser_origin(request)
+        if request.headers.get("X-Settings-Remember") == "1":
+            self.native_local(request)
         if request.content_type != "application/json":
             raise PortalError("INVALID_REQUEST", "请使用 JSON 请求", 415)
         body = await request_object(request)
-        result = await asyncio.to_thread(
-            self.store.auth.login, body.get("password"), request.remote or "unknown"
-        )
+        device = request.headers.get("X-Settings-Device")
+        if device:
+            self.native_local(request)
+            result = self.store.auth.desktop_login(device, request.remote)
+        else:
+            result = await asyncio.to_thread(
+                self.store.auth.login, body.get("password"), request.remote or "unknown"
+            )
+            if request.headers.get("X-Settings-Remember") == "1":
+                result["deviceToken"] = self.store.auth.remember(result["token"])
         return web.json_response(result)
 
     async def auth_logout(self, request):
@@ -497,6 +509,9 @@ class Portal:
                 )
             }
             return parsed, source
+        # The external dictionary client is not needed for local dictionaries or ASR.
+        import httpx
+
         try:
             content, format_name, source = await source_content(identity)
         except httpx.HTTPError:
@@ -746,6 +761,8 @@ class Portal:
             "setup.js",
             "i18n.mjs",
             "appearance.mjs",
+            "themes.mjs",
+            "settings-access.js",
             "messages.mjs",
             "dynamic-messages.mjs",
             "error-messages.mjs",

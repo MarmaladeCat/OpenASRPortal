@@ -2,11 +2,13 @@
 
 **English** | [简体中文](development.zh-CN.md)
 
-Source uses Python 3.10+, aiohttp, and product-owned SQLite, without Electron/model runtimes. Install browser test tools separately. See [client API](API.md) and [management API](MANAGEMENT.md).
+Source uses Python 3.10+, aiohttp, and product-owned SQLite, without model runtimes. Install browser test tools separately. See [client API](API.md) and [management API](MANAGEMENT.md).
 
 ## Local development
 
-See [installation lifecycle](installation.md) for current-source directories and migration. `openasrportal --provision-local-input --installed --client-id ID --output FILE` is an installation-owner command; stop the service and protect its output for the recipient. `openasrportal --open-setup --url-file FILE` uses public authentication status before opening a browser. The bundle composer obtains current provenance with `python scripts/release.py --source-digest`. Translation catalogs are owned by this product; UI tests cover setup and administration in both languages without losing drafts or translating user data.
+See [installation lifecycle](installation.md) for current-source directories and migration. `openasrportal --provision-local-input --installed --client-id ID --output FILE` is an installation-owner command; stop the service and protect its output for the recipient. `openasrportal --open-setup --url-file FILE` checks public authentication status before opening setup. The bundle composer obtains current provenance with `python scripts/release.py --source-digest`. Translation catalogs are owned by this product; UI tests cover setup and administration in both languages without losing drafts or translating user data.
+
+Run `openasrportal --settings-local` or `--settings-remote` from a user session. `settings_proxy.py` contacts the running loopback service and maps per-launch handles to management sessions. Only the native local launcher may request or redeem a device grant. The service stores its digest; password reset revokes the grants. `--open-admin` remains a direct browser/window shortcut. Install `.[desktop]` for the Windows WebView2 binding. Linux uses `/usr/bin/python3` with GI and WebKitGTK 4.1; frozen builds include `desktop_window.py` as a standalone file. The service loads neither toolkit. Keep segmentation initialization lazy so users who disable learning do not pay its memory cost.
 
 ```bash
 python3 -m venv .venv
@@ -46,7 +48,7 @@ debs use Ubuntu 22.04 / SHA256-pinned Python 3.12.10 / PyInstaller 6.16.0; image
 
 Windows also bundles the app-local Microsoft C++ runtime from the hash-checked `msvc-runtime==14.51.36231` wheel, with its license. These DLLs live beside private `python.exe`; CPython's embedded ZIP alone lacks the `MSVCP140.dll` required by SoXR. Native builds exercise conversion and final flush before generating the MSI. Update these private redistributables through a rebuilt package, and verify the extracted runtime as described in [testing](testing.md).
 
-Candidates: `.cache/build/artifacts/<os>/<arch>/<variant>/`. Publish to `release/1.3.1/`; VERSION/package metadata are 1.3.1. Flat output contains debs, image bundles, MSI, bilingual docs ZIP/READMEs, manifest.json, SHA256SUMS. Docker bundles contain real image.tar and authored deployment instructions, never dist/ output.
+Candidates: `.cache/build/artifacts/<os>/<arch>/<variant>/`. Publish to `release/1.14.0/`; VERSION/package metadata are 1.14.0. Flat output contains debs, image bundles, MSI, bilingual docs ZIP/READMEs, manifest.json, SHA256SUMS. Docker bundles contain real image.tar and authored deployment instructions, never dist/ output.
 
 Publication verifies provenance, unique candidates, version, architecture, and hashes before replacement; matching-source other-platform artifacts merge. Building is not service installation/upgrade/uninstallation or real-recognition acceptance. Store records in test-results/.
 

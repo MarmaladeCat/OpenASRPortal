@@ -57,6 +57,7 @@ class AuthStore:
                 "CREATE TABLE IF NOT EXISTS admin_sessions ("
                 "digest TEXT PRIMARY KEY, expires_at REAL NOT NULL)"
             )
+            db.execute("CREATE TABLE IF NOT EXISTS desktop_devices (digest TEXT PRIMARY KEY, expires REAL)")
             db.execute(
                 "CREATE TABLE IF NOT EXISTS auth_attempts ("
                 "scope TEXT PRIMARY KEY, started_at REAL NOT NULL, attempts INTEGER NOT NULL)"
@@ -157,6 +158,29 @@ class AuthStore:
                 is not None
             )
 
+    def remember(self, session):
+        token = secrets.token_urlsafe(32)
+        with self.store.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = time.time()
+            if not db.execute(
+                "SELECT 1 FROM admin_sessions WHERE digest=? AND expires_at>?", (digest(session), now)
+            ).fetchone():
+                raise AuthError("AUTH_FAILED", "请重新登录", 401)
+            db.execute("DELETE FROM desktop_devices WHERE expires<=?", (now,))
+            db.execute("INSERT INTO desktop_devices VALUES (?,?)", (digest(token), now + 30 * 86400))
+        return token
+
+    def desktop_login(self, token, peer):
+        self.limit("login", peer)
+        with self.store.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute(
+                "SELECT 1 FROM desktop_devices WHERE digest=? AND expires>?", (digest(token), time.time())
+            ).fetchone():
+                raise AuthError("AUTH_FAILED", "本机登录已到期，请输入管理密码", 401)
+            return self._session(db)
+
     def logout(self, token):
         with self.store.connection() as db:
             db.execute("DELETE FROM admin_sessions WHERE digest=?", (digest(token),))
@@ -170,6 +194,7 @@ class AuthStore:
             db.execute("BEGIN IMMEDIATE")
             db.execute("INSERT OR REPLACE INTO admin_credentials VALUES (1,?)", (encoded,))
             db.execute("DELETE FROM admin_sessions")
+            db.execute("DELETE FROM desktop_devices")
 
     def start_pairing(self, client_id, peer):
         if (

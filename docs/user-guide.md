@@ -2,6 +2,14 @@
 
 **English** | [简体中文](user-guide.zh-CN.md)
 
+## Desktop administration
+
+Start the service, then find OpenASRPortal in Applications or Start. **设置页面-本地** (`openasrportal --settings-local`) opens a window on loopback port 10287. **设置页面-远程** (`openasrportal --settings-remote`) listens on `0.0.0.0:10187`. For a custom backend port append `--url http://127.0.0.1:12087/admin`. Use `--settings-port` for the temporary listener and `--no-open` to print links.
+
+Set a password on first use or use the existing management password. After local password sign-in you can leave the field empty and click Sign in for 30 days. Resetting the password revokes remembered sign-ins. Remote access requires a password and the full launch link including its fragment. Choose a reachable address on a trusted network or private tunnel; HTTP is unencrypted. **Exit settings** or closing the desktop window releases the temporary listener. Use the button in a browser. The gateway and its original `/admin` endpoint stay available.
+
+Windows uses WebView2 (install `.[desktop]` for source use). Linux uses WebKitGTK 4.1 with Python GI (`python3-gi` and `gir1.2-webkit2-4.1` on Debian). Missing desktop components, remote addresses or `OPENASR_UI=browser` select the browser.
+
 ## HTTP/HTTPS proxy
 
 **Test proxy** checks the currently entered settings without saving them. Choose an HTTPS test target (default `https://example.com/`); the panel shows availability and total request time, including proxy connection, TLS and the target response. A successful test verifies that target, not every ASR provider. Editing settings clears the displayed result. Saved authentication is reused only for the same proxy address.
@@ -12,7 +20,7 @@ Open **Proxy** in Portal administration and save an `http://` or `https://` prox
 
 In each upstream profile, select **Use global Proxy** and save. The selection applies to connection tests and new recognition connections for every provider. An unavailable or missing proxy produces an error rather than bypassing it. Unselected profiles connect directly. An empty global address removes the proxy; already-established recognition connections keep their route. HTTPS means TLS to the proxy itself; WSS traffic also verifies the upstream certificate. Use the service machine's trusted CA store for private proxy certificates.
 
-Version **1.3.1**. For service installation, upstream configuration, and client administration. See [recognition API](API.md), [management protocol](MANAGEMENT.md), and [GPL v3](../LICENSE). English control descriptions below include important Chinese labels for the current UI.
+Version **1.14.0**. For service installation, upstream configuration, and client administration. See [recognition API](API.md), [management protocol](MANAGEMENT.md), and [GPL v3](../LICENSE). English control descriptions below include important Chinese labels for the current UI.
 
 For service activation, API keys, and matching Portal settings, see the separate [Doubao Speech](doubao-api-setup.md) and [Alibaba Cloud Model Studio](bailian-api-setup.md) setup guides.
 
@@ -35,7 +43,7 @@ Usage separates local accepted-audio quotas from provider-reported tokens/durati
 ### 1.1 Portal's position
 
 ```text
-Input / Notes / Drafts / custom clients
+Input / custom clients
           │ Portal origin + client ASR key
           ▼
 Portal: authentication → profile selection → sessions/metering → unified events
@@ -46,7 +54,7 @@ Doubao realtime / Bailian Qwen ASR / OpenLocalASR
 
 Portal is a service, not a microphone recorder or text injector. It forwards client audio to recognition upstreams. A profile combines provider, endpoint, model, credentials, and options; one provider can have multiple distinct profile IDs.
 
-Portal owns portal.db and its key vault. Notes, drafts, and model weights belong to Notes, Drafts, and LocalASR; their databases are not Portal's shared storage.
+Portal owns `portal.db` and its key vault. LocalASR manages model weights independently.
 
 ### 1.2 Three separate credentials
 
@@ -56,13 +64,13 @@ Portal owns portal.db and its key vault. Notes, drafts, and model weights belong
 | Client ASR key                     | Recording client/user         | Profiles, own sessions, personal hotwords                                    |
 | Cloud-provider / LocalASR key      | Portal upstream configuration | Actual recognition engine; not distributed to ordinary clients               |
 
-Admin passwords are not ASR keys; Notes login keys are unrelated. Admin logout revokes only that management session, not issued ASR keys.
+Admin passwords are not ASR keys. Admin logout revokes only that management session, not issued ASR keys.
 
 ### 1.3 Default and pinned profiles
 
 Omitted profileId uses Portal default; explicit IDs pin profiles. Disabling/deleting/exhausting default selects the next available profile in order, **without migrating active recordings between models**. Pinned clients never silently fall back.
 
-Input can follow default. Notes/Drafts 0.14.0 require explicit profile selection; “No configuration” disables voice. Changing only Portal default cannot remove this client difference.
+Input can follow the default or pin a profile. Changing the Portal default does not affect pinned clients.
 
 ## 2. Installation and configuration
 
@@ -74,7 +82,7 @@ Native packages include private Python; images include service runtimes, but nei
 
 ### 2.2 Windows service installation
 
-1. Run `OpenASRPortal_1.3.1_windows_amd64.msi` and authorize service installation.
+1. Run `OpenASRPortal_1.14.0_windows_amd64.msi` and authorize service installation.
 2. Open http://127.0.0.1:10087/admin. If occupied, identify the existing instance before initializing the wrong service.
 3. Complete password/upstream/client setup in §2.5.
 4. Check OpenASRPortal in Windows Services. Closing the browser does not stop it.
@@ -90,7 +98,7 @@ Windows 11 amd64 service extracted from 1.0.0 MSI, with temporary data/demo prof
 In the download directory, substituting ARM64 when needed:
 
 ```bash
-sudo apt install ./OpenASRPortal_1.3.1_linux_amd64.deb
+sudo apt install ./OpenASRPortal_1.14.0_linux_amd64.deb
 systemctl status openasrportal
 curl http://127.0.0.1:10087/health
 ```
@@ -103,7 +111,7 @@ Captured from version 1.0 source on Linux amd64, initialized with a demo LocalAS
 
 ### 2.4 Linux Docker bundle
 
-Extract `OpenASRPortal_1.3.1_linux_amd64.tar.gz` for the appropriate architecture and enter its OpenASRPortal directory:
+Extract `OpenASRPortal_1.14.0_linux_amd64.tar.gz` for the appropriate architecture and enter its OpenASRPortal directory:
 
 ```bash
 docker load -i image.tar
@@ -327,3 +335,9 @@ Setup: inspect DATA/volume/project name. 502: inspect health/NGINX logs. LocalAS
 Check origin/instance/session expiry; frequent attempts may throttle. Open the actual Portal /admin: local HTML or other-site cross-origin submissions are rejected.
 
 Report deployment, ports, steps, error codes/requestId, removing passwords, keys, databases, and private keys. See [testing](testing.md) for real-recognition, service-installation, and HTTPS acceptance boundaries.
+
+## Themes
+
+The gallery offers LocalASR Blue, GitHub, Nord, Rosé Pine, Evergreen, Rice Paper, Tidal Ink, Bamboo and Wisteria. Install the same `.json.openasr_theme` file in Portal, Input, LocalASR and the standalone downloader to match both light and dark colors. Evergreen matches Portal's default; LocalASR Blue matches the website.
+
+Open Themes from Administration → Overview. Preview a palette and close to cancel, or Install to apply. Install from file accepts website downloads and custom OpenASR v1 JSON files (16 KiB each, up to 32 themes). Rename conflicting palettes first. Use switches themes, Remove uninstalls, and Restore built-in colors keeps installed palettes. Light/dark mode is independent. Each browser or system WebView stores themes per origin; reinstall after changing ports or clearing site data.

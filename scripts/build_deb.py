@@ -60,6 +60,15 @@ def build(output, python, runtime_dir=None):
             )
         )
         binary.chmod(0o755)
+        desktop = stage / "usr/share/applications/openasrportal.desktop"
+        desktop.parent.mkdir(parents=True, exist_ok=True)
+        for mode, label in (("local", "本地"), ("remote", "远程")):
+            entry = desktop if mode == "local" else desktop.with_name("openasrportal-remote.desktop")
+            entry.write_text(
+                f"[Desktop Entry]\nType=Application\nName=OpenASRPortal 设置页面-{label}\n"
+                f"Exec=/usr/bin/openasrportal --settings-{mode} --url-file /usr/share/openasrportal/admin.url\n"
+                "Terminal=false\nCategories=Utility;\n"
+            )
         units = stage / "usr/lib/systemd/system"
         units.mkdir(parents=True)
         shutil.copy2(ROOT / "packaging/openasrportal.service", units)
@@ -76,6 +85,7 @@ def build(output, python, runtime_dir=None):
             f"Package: openasrportal\nVersion: {VERSION}\nArchitecture: {architecture}\n"
             "Maintainer: OpenASRPortal maintainers\nSection: net\nPriority: optional\n"
             f"Depends: {depends}, adduser, init-system-helpers\n"
+            "Suggests: python3-gi, gir1.2-webkit2-4.1, xdg-utils\n"
             "Description: OpenASRPortal independent HTTP/WebSocket speech service\n"
         )
         for name in ("preinst", "postinst", "prerm", "postrm"):

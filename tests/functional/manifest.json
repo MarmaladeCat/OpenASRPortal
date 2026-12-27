@@ -5,6 +5,7 @@
     "src",
     "tests"
   ],
+  "prepareUI": [["node", "tests/setup_browser.cjs"]],
   "cases": [
     {
       "id": "service-lifecycle",
@@ -26,7 +27,7 @@
       "title": "管理页首次密码设置、登录与退出",
       "expected": "真实页面及独立 Portal 进程完成密码确认、登录失败、登录成功、立即清空密码框及注销。",
       "command": [
-        "{electron}",
+        "node",
         "tests/test_setup_ui.cjs"
       ]
     },
@@ -37,7 +38,7 @@
       "title": "接入配置、识别 Key 与配额管理",
       "expected": "真实管理页面新增/编辑 profile，不回显或串用 Key，完成配额管理；上游为模拟服务。",
       "command": [
-        "{electron}",
+        "node",
         "tests/test_profile_editor.cjs"
       ]
     },
@@ -48,7 +49,7 @@
       "title": "键盘选页与自由滚动区分",
       "expected": "可信 Home/End 选页后 Tab 离开导航，真实窗口及异步尺寸变化保留选中项可见；未消费的滚动按键仍暂停校正。",
       "command": [
-        "{electron}",
+        "node",
         "tests/test_profile_editor.cjs",
         "--navigation-keyboard"
       ]

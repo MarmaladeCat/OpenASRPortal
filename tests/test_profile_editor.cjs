@@ -1,5 +1,5 @@
-// Run with Electron against a disposable Portal; all upstream credentials are fake.
-const { app, BrowserWindow } = require('electron');
+// Run with Chromium against a disposable Portal; all upstream credentials are fake.
+const browser = require('./browser.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,12 +9,8 @@ const { createInterface } = require('node:readline');
 
 const root = path.resolve(__dirname, '..');
 const temporary = fs.mkdtempSync(path.join(root, 'test-results', 'profile-editor-'));
-app.setPath('userData', temporary);
-app.disableHardwareAcceleration();
-if (process.platform === 'linux') app.commandLine.appendSwitch('ozone-platform', 'x11');
-app.on('window-all-closed', () => {});
 let window, server;
-const js = (code) => window.webContents.executeJavaScript(code);
+const js = (code) => window.evaluate(code);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function wait(code) {
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -30,7 +26,6 @@ async function newDoubao() {
     document.getElementById('provider').dispatchEvent(new Event('change'));`);
 }
 async function run() {
-  await app.whenReady();
   server = spawn(
     process.env.OPENASRPORTAL_TEST_PYTHON || 'python3',
     ['tests/serve_management_ui.py', '--usage-fixture'],
@@ -47,11 +42,8 @@ async function run() {
       throw new Error('Fixture exited: ' + code);
     })
   ]);
-  window = new BrowserWindow({
-    show: false,
-    webPreferences: { nodeIntegration: false, contextIsolation: true, backgroundThrottling: false }
-  });
-  await window.loadURL(ready.url + '/admin');
+  window = await browser.page();
+  await window.goto(ready.url + '/admin');
   await require('./language_ui.cjs').language(window, 'zh-CN');
   await js(`document.getElementById('admin-key').value='test-admin-password';
     document.getElementById('connect').click();`);
@@ -76,7 +68,7 @@ async function run() {
   await js(`document.getElementById('proxy-form').requestSubmit();`);
   await wait('document.getElementById("proxy-password").value === ""');
   assert.equal(await js('document.getElementById("proxy-update-auth").checked'), false);
-  await js(`document.getElementById('refresh').click();`);
+  await Promise.all([window.waitForEvent('load'), window.click('#refresh')]);
   await wait('!document.getElementById("workspace").hidden');
   await wait(
     'document.getElementById("proxy-auth-status").textContent === "Proxy authentication saved"'
@@ -398,7 +390,7 @@ async function run() {
   assert.ok(await js(`document.getElementById('usage-summary').textContent.includes('用量未知作用域')`));
   await js(`document.getElementById('tab-upstream').click();`);
   await require('./language_ui.cjs').language(window, 'zh-CN');
-  window.setContentSize(1180, 900);
+  await window.resize(1180, 900);
   assert.ok(
     await js(`${firstCard}.querySelector('.profile-form').textContent.includes('配置 ID')`)
   );
@@ -408,16 +400,17 @@ async function run() {
   await js(`document.getElementById('admin-body').scrollTop=0;`);
   fs.writeFileSync(
     path.join(root, 'test-results/upstream-panels-zh.png'),
-    (await window.webContents.capturePage()).toPNG()
+    await window.screenshot()
   );
   await require('./language_ui.cjs').language(window, 'en');
   fs.writeFileSync(
     path.join(root, 'test-results/upstream-panels-en.png'),
-    (await window.webContents.capturePage()).toPNG()
+    await window.screenshot()
   );
-  window.setContentSize(390, 844);
+  await window.resize(390, 844);
   assert.equal(await js('document.documentElement.scrollWidth <= innerWidth'), true);
-  await js(`window.reloadMarker=true;document.getElementById('refresh').click();`);
+  await js('window.reloadMarker=true');
+  await Promise.all([window.waitForEvent('load'), window.click('#refresh')]);
   await wait('!document.getElementById("workspace").hidden && window.reloadMarker === undefined');
   assert.equal(
     await js('document.getElementById("tab-upstream").getAttribute("aria-selected")'),
@@ -435,13 +428,12 @@ run()
     finish(1);
   });
 async function finish(code) {
-  if (window) window.destroy();
   if (server && server.exitCode === null) {
     const exited = once(server, 'exit');
     server.kill('SIGINT');
     await exited;
   }
-  // Chromium still holds profile files while Electron is running on Windows.
+  // Chromium still holds profile files while Chromium is running on Windows.
   if (process.platform !== 'win32') fs.rmSync(temporary, { recursive: true, force: true });
-  app.exit(code);
+  return browser.finish(code);
 }
