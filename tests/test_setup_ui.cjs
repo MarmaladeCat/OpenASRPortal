@@ -88,9 +88,8 @@ async function run() {
   await require('./language_ui.cjs').language(window, 'zh-CN');
   await js(`document.getElementById('setup-confirm').value='User defined password 2026!';
     document.getElementById('setup-form').requestSubmit()`);
-  await wait(
-    'location.pathname==="/admin" && !!document.getElementById("workspace") && !document.getElementById("workspace").hidden'
-  );
+  await window.waitForURL(ready.url + '/admin');
+  await window.locator('#workspace').waitFor({ state: 'visible' });
   const claim = await fetch(ready.url + '/v1/local-input/pairings/' + pairing.id + '/claim', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
