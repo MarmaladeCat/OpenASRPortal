@@ -1,10 +1,14 @@
-# OpenASRPortal 1.14.0 版本说明
+# OpenASRPortal 1.4.0 版本说明
 
 [English](release.md) | **简体中文**
 
 `--open-admin` 使用系统 WebView 打开独立的本地管理窗口。侧栏、正文宽度及亮暗排版也适用于浏览器。仅在开启自动学习并收到首个可学习的最终结果时加载分词库。
 
-本版增加按需启动的本地与远程设置入口、密码登录和“退出设置”。主题商店支持导入 OpenASR Theme v1 文件，每款主题包含亮暗两套配色。
+“退出设置”关闭临时监听，显示提示，两秒后关闭本地设置窗口，识别服务继续运行。“管理主题”提供默认配色，支持手动导入本地主题文件、切换配色和删除已导入的主题。
+
+`openasrportal-local` 打开本地设置，可选择在本机记住密码 30 天。`openasrportal-remote` 在终端按桌面语言显示链接。Windows 交互式合装后同时打开两个产品的本地设置。各浏览器可独立选择管理页语言。
+
+输入密码时若开启了大写锁定，首次设置或登录按钮上方会显示提示；其他设置页在对应密码框旁提示。
 
 ## 上游代理
 
@@ -16,9 +20,9 @@
 
 [OpenASRInput](https://github.com/MarmaladeCat/OpenASRInput) 通过 Portal 提供系统语音输入，合体包计划放在 [Input Release 页](https://github.com/MarmaladeCat/OpenASRInput/releases)。每个安装包配同名 `文件名.sha256`，每份只含对应包的一行校验记录。
 
-1.14.0 安装包包含百炼/Soniox 流式识别、Boson AI Higgs STT、每上游独立代理选择、统一目录、保留配置重装、按需首次设置和中英文切换，详见 [安装说明](installation.zh-CN.md)。
+1.4.0 安装包包含百炼/Soniox 流式识别、Boson AI Higgs STT、每上游独立代理选择、统一目录、保留配置重装、按需首次设置和中英文切换，详见 [安装说明](installation.zh-CN.md)。
 
-产品与包工具版本均为 1.14.0；客户端与管理协议均保持 v1。全部文档提供英文默认入口及中文链接。本说明描述功能范围，具体平台验收随候选包单独记录。
+产品与包工具版本均为 1.4.0；客户端与管理协议均保持 v1。全部文档提供英文默认入口及中文链接。本说明描述功能范围，具体平台验收随候选包单独记录。
 
 ## 本版能力
 
@@ -47,7 +51,7 @@
 
 ## 下载与文档
 
-软件包使用 `OpenASRPortal_1.14.0_<系统>_<架构>.<后缀>`：Linux 服务为 `.deb`，Docker 部署为 `.tar.gz`，Windows 为 `.msi`；按 amd64/arm64 选择。独立安装不自动配置录音客户端。
+软件包使用 `OpenASRPortal_1.4.0_<系统>_<架构>.<后缀>`：Linux 服务为 `.deb`，Docker 部署为 `.tar.gz`，Windows 为 `.msi`；按 amd64/arm64 选择。独立安装不自动配置录音客户端。
 
 GitHub Release 附件只保留软件包及各自的 `.sha256`。在线阅读[使用手册](user-guide.zh-CN.md)、[客户端协议](API.zh-CN.md)和[管理协议](MANAGEMENT.zh-CN.md)。本地构建目录保留文档归档、manifest.json 和 SHA256SUMS。Docker 部署包包含镜像及部署材料，实际运行部署命令使用包内平铺布局。
 

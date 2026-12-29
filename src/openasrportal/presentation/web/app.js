@@ -1482,7 +1482,7 @@ byId('connect').onclick = action(async () => {
   const result = await request(
     '/v1/admin/auth/login',
     'POST',
-    { password: byId('admin-key').value },
+    { password: byId('admin-key').value, remember: byId('remember-password').checked },
     true
   );
   credential = result.token;

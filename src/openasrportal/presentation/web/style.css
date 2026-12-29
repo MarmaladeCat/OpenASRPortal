@@ -629,6 +629,11 @@ input[type='checkbox'] {
 .login-card .primary {
   margin-top: 7px;
 }
+#login small[role=status], #setup-form small[role=status] {
+  display: block;
+  margin-block: .6rem;
+  font-weight: 600;
+}
 footer {
   display: flex;
   align-items: center;

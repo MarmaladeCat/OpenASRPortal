@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openasrportal"
-version = "1.14.0"
+version = "1.4.0"
 description = "Independent speech protocol portal"
 license = {file = "LICENSE"}
 classifiers = ["License :: OSI Approved :: GNU General Public License v3 (GPLv3)"]
@@ -16,6 +16,8 @@ desktop = ["webviewpy==1.5.1; sys_platform == 'win32'"]
 
 [project.scripts]
 openasrportal = "openasrportal.entrypoints.cli:main"
+openasrportal-local = "openasrportal.entrypoints.onboarding:local_settings"
+openasrportal-remote = "openasrportal.entrypoints.onboarding:remote_settings"
 openasrportal-migrate = "openasrportal.entrypoints.migrate:main"
 
 [tool.setuptools.packages.find]

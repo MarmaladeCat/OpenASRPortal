@@ -1,0 +1,18 @@
+#!/bin/sh
+# Resolve the XDG directory and modify links only as the installing desktop user.
+if [ "$(id -u)" = 0 ]; then
+    user=${SUDO_USER:-}
+    if [ -z "$user" ] && [ -n "${PKEXEC_UID:-}" ]; then user=$(id -nu "$PKEXEC_UID"); fi
+    [ -n "$user" ] && [ "$(id -u -- "$user")" != 0 ] || exit 0
+    exec runuser -u "$user" -- sh "$0" "$1"
+fi
+desktop=$(xdg-user-dir DESKTOP 2>/dev/null) || desktop=$HOME/Desktop
+[ -d "$desktop" ] && [ "$desktop" != "$HOME" ] || exit 0
+for name in openasrportal-local.desktop openasrportal-remote.desktop; do
+    target=/usr/share/applications/$name
+    link=$desktop/$name
+    case "$1" in
+        install) [ -e "$link" ] || [ -L "$link" ] || ln -sT "$target" "$link" ;;
+        remove) [ "$(readlink "$link")" != "$target" ] || rm -- "$link" ;;
+    esac
+done

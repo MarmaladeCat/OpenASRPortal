@@ -2,7 +2,7 @@
 
 **English** | [简体中文](localasr-setup.zh-CN.md)
 
-Use this guide for Portal 1.14.0 with [OpenLocalASR 1.1.0](https://github.com/MarmaladeCat/OpenASRLocal/releases). LocalASR runs models on its own headless server and provides its own `/admin` console. Install optional self-contained runtimes and prepare models using the [LocalASR user guide](https://github.com/MarmaladeCat/OpenASRLocal/blob/main/docs/user-guide.md).
+Use this guide for Portal 1.4.0 with [OpenLocalASR 1.1.0](https://github.com/MarmaladeCat/OpenASRLocal/releases). LocalASR runs models on its own headless server and provides its own `/admin` console. Install optional self-contained runtimes and prepare models using the [LocalASR user guide](https://github.com/MarmaladeCat/OpenASRLocal/blob/main/docs/user-guide.md).
 
 ## Prepare the recognition service
 

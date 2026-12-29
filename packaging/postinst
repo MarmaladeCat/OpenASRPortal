@@ -20,6 +20,7 @@ if [ "$1" = configure ]; then
         deb-systemd-invoke restart openasrportal.service || true
     fi
     printf 'Portal administration: %s\n' "$(cat /usr/share/openasrportal/admin.url)"
+    sh /usr/lib/openasrportal/desktop-links install || true
     if [ -z "${OPENASRPORTAL_NO_LAUNCH:-}" ] && [ "${DEBIAN_FRONTEND:-}" != noninteractive ] &&
        [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] &&
        { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then

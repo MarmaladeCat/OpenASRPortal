@@ -9,7 +9,7 @@ const { createInterface } = require('node:readline');
 const root = path.resolve(__dirname, '..');
 const results = path.join(root, 'test-results', 'database-auth-ui');
 fs.mkdirSync(results, { recursive: true });
-let window, server;
+let window, server, settings;
 const js = (code) => window.evaluate(code);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function wait(code) {
@@ -52,6 +52,12 @@ async function run() {
   await require('./language_ui.cjs').language(window, 'zh-CN');
   assert.equal(new URL(window.url()).pathname, '/admin/setup');
   await wait('document.getElementById("setup-status").textContent.includes("请设置")');
+  assert.equal(await window.isVisible('#remember-password'), false);
+  await window.focus('#setup-confirm');
+  await window.dispatchEvent('#setup-confirm', 'keydown', {modifierCapsLock: true});
+  assert.match(await js('document.querySelector("#setup-submit").previousElementSibling.textContent'), /大写锁定|Caps Lock/);
+  await window.dispatchEvent('#setup-confirm', 'keyup', {modifierCapsLock: false});
+  assert.equal(await js('document.querySelector("#setup-form small[role=status]")'), null);
   await require('./themes.cjs')(window);
   assert.equal(await js('document.getElementById("setup-pair-code")'), null);
   await require('./shell_ui.cjs').checkAuth(window, results, 'setup');
@@ -141,6 +147,41 @@ async function run() {
   await wait('document.getElementById("status").textContent.includes("识别 Key 列表暂不可用")');
   assert.equal(await js('document.getElementById("admin-key").value'), '');
   assert.equal(errors.length, 0, errors.join('\n'));
+  const config = fs.mkdtempSync(path.join(results, 'settings-'));
+  settings = spawn(
+    process.env.OPENASRPORTAL_TEST_PYTHON || 'python3',
+    ['-m', 'openasrportal', '--settings-local', '--url', ready.url, '--settings-port', '0', '--no-open'],
+    {
+      cwd: root,
+      env: { ...process.env, PYTHONPATH: path.join(root, 'src'), XDG_CONFIG_HOME: config, LOCALAPPDATA: config }
+    }
+  );
+  settings.stderr.pipe(process.stderr);
+  const output = createInterface({ input: settings.stdout });
+  const { settingsUrl } = await Promise.race([
+    once(output, 'line').then(([line]) => JSON.parse(line)),
+    once(settings, 'exit').then(() => { throw new Error('Local settings stopped before startup'); })
+  ]);
+  for (const [attempt, remembered] of [false, true, false].entries()) {
+    const url = new URL(settingsUrl);
+    url.searchParams.set('launch', String(attempt));
+    await window.goto(url.href);
+    await window.waitForSelector('#remember-password');
+    await window.focus('#admin-key');
+    await window.dispatchEvent('#admin-key', 'keyup', {modifierCapsLock: true});
+    assert.match(await js('document.querySelector("#connect").previousElementSibling.textContent'), /大写锁定|Caps Lock/);
+    await window.focus('#remember-password');
+    assert.equal(await js('document.querySelector("#login small[role=status]")'), null);
+    assert.equal(await window.isChecked('#remember-password'), remembered);
+    if (attempt === 2) break;
+    if (!remembered) await window.fill('#admin-key', 'User defined password 2026!');
+    await window.setChecked('#remember-password', !remembered);
+    await window.click('#connect');
+    await window.waitForSelector('#workspace');
+  }
+  const closed = once(settings, 'exit');
+  await window.click('#exit-settings');
+  assert.equal((await closed)[0], 0);
   console.log(
     'PASS standalone first-run password page, mobile width, confirmation, no automatic Input grant, login/logout and password clearing before slow/failed workspace requests'
   );
@@ -152,6 +193,7 @@ run()
     finish(1);
   });
 async function finish(code) {
+  if (settings && settings.exitCode === null) settings.kill();
   if (server && server.exitCode === null && server.signalCode === null) {
     const exited = once(server, 'exit');
     server.kill('SIGINT');

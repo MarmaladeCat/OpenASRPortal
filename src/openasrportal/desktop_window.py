@@ -8,7 +8,19 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
-def open_window(url, title, on_close=None):
+def chinese_desktop():
+    """Use the desktop UI language, independent of the browser on a remote client."""
+    if os.name == "nt":
+        import ctypes
+
+        return ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x04
+    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        if value := os.getenv(name):
+            return value.startswith("zh")
+    return False
+
+
+def open_window(url, title, on_close=None, on_ready=None):
     """Return False for browser fallback. Keep keyed URLs off the command line."""
     parsed = urlsplit(url)
     if (
@@ -47,13 +59,16 @@ def open_window(url, title, on_close=None):
         nonlocal started
         with child:
             try:
-                with child.stdin:
-                    child.stdin.write(url.encode("utf-8"))
-                started = child.stdout.readline() == b"ready\n"
+                child.stdin.write(url.encode("utf-8") + b"\n")
+                child.stdin.flush()
+                started = child.stdout.readline().rstrip(b"\r\n") == b"ready"
+                if not on_ready:
+                    child.stdin.close()
             except OSError:
                 pass
             finally:
                 ready.set()
+            child.wait()
         if started and on_close:
             on_close()
 
@@ -61,11 +76,41 @@ def open_window(url, title, on_close=None):
     if not ready.wait(12):
         child.kill()
         return False
+    if started and on_ready:
+        on_ready(child)
     return started
+
+
+def window_command(child, command):
+    """Address only our child through its private pipe, never by a window title."""
+    if child is not None and child.poll() is None:
+        try:
+            child.stdin.write(command.encode("ascii") + b"\n")
+            child.stdin.flush()
+        except (OSError, ValueError):
+            pass  # The user may have just closed the window.
+
+
+def _commands(close, present):
+    # Do not block the buffered stdin lock during interpreter shutdown.
+    pending = b""
+    while data := os.read(sys.stdin.fileno(), 128):
+        pending += data
+        while b"\n" in pending:
+            line, pending = pending.split(b"\n", 1)
+            if line.strip() == b"close":
+                # The listener can stop immediately; the confirmation stays visible.
+                threading.Timer(2, close).start()
+                return
+            if line.strip() == b"present" and present:
+                present()
 
 
 def _show(title, url):
     if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
         from webviewpy import Webview
 
         os.environ["WEBVIEW2_USER_DATA_FOLDER"] = str(
@@ -76,12 +121,30 @@ def _show(title, url):
         view.set_size(1120, 760)
         view.navigate(url)
         run = view.run
+        present = None
+        hwnd = view.get_window()
+        post = ctypes.windll.user32.PostMessageW
+        post.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+
+        def close():
+            # Close this WebView on its GUI thread, just like its title-bar X.
+            post(hwnd, 0x0010, 0, 0)  # WM_CLOSE
     else:
         import gi
 
         gi.require_version("Gtk", "3.0")
         gi.require_version("WebKit2", "4.1")
-        from gi.repository import GLib, Gtk, WebKit2
+        from gi.repository import Gio, GLib, Gtk, WebKit2
+
+        def open_link(_view, decision, kind):
+            if kind != WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION:
+                return False
+            action = decision.get_navigation_action()
+            link = action.get_request().get_uri()
+            decision.ignore()
+            if action.is_user_gesture() and urlsplit(link).scheme in ("http", "https"):
+                Gio.AppInfo.launch_default_for_uri(link, None)
+            return True
 
         GLib.set_prgname(title)
         manager = WebKit2.WebsiteDataManager(
@@ -91,6 +154,7 @@ def _show(title, url):
         context = WebKit2.WebContext.new_with_website_data_manager(manager)
         context.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
         view = WebKit2.WebView.new_with_context(context)
+        view.connect("decide-policy", open_link)
         view.get_settings().set_enable_page_cache(False)
         view.get_settings().set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.NEVER)
         window = Gtk.Window(title=title)
@@ -103,9 +167,21 @@ def _show(title, url):
         window.add(view)
         window.show_all()
         view.load_uri(url)
+        def activate():
+            window.deiconify()
+            window.present()
+
+        activate()
         run = Gtk.main
+        def close():
+            GLib.idle_add(window.destroy)
+
+        def present():
+            GLib.idle_add(activate)
+
     sys.stdout.buffer.write(b"ready\n")
     sys.stdout.buffer.flush()
+    threading.Thread(target=_commands, args=(close, present), daemon=True).start()
     run()
 
 
@@ -127,4 +203,4 @@ def _save_download(download, filename, window, gtk):
 
 
 if __name__ == "__main__":
-    _show(sys.argv[1], sys.stdin.buffer.read().decode("utf-8"))
+    _show(sys.argv[1], sys.stdin.buffer.readline().rstrip(b"\r\n").decode("utf-8"))

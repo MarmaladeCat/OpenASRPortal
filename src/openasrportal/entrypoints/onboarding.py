@@ -27,12 +27,20 @@ def setup_url(url):
     return None if status["initialized"] else origin + "/admin/setup"
 
 
-def main(*, admin=False, mode=None):
+def local_settings():
+    return main(mode="--settings-local")
+
+
+def remote_settings():
+    return main(mode="--settings-remote", terminal=True)
+
+
+def main(*, admin=False, mode=None, terminal=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:10087/admin")
     parser.add_argument("--url-file", type=Path)
     parser.add_argument("--settings-port", type=int)
-    parser.add_argument("--no-open", action="store_true")
+    parser.add_argument("--no-open", action="store_true", default=terminal)
     args = parser.parse_args()
     url = args.url
     if args.url_file:

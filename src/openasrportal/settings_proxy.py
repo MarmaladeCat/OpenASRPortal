@@ -46,23 +46,29 @@ class ManagementPage:
             raise web.HTTPBadRequest() from None
         if not isinstance(data, dict):
             raise web.HTTPBadRequest()
-        headers = {}
+        remember = data.pop("remember", False) is True and not self.host.remote
         login = request.path == AUTH + "login"
-        if not self.host.remote and (login or request.path == AUTH + "setup"):
-            if login and data.get("password") == "" and self.device.is_file():
-                headers["X-Settings-Device"] = self.device.read_text().strip()
-            else:
+        headers = {"Origin": self.origin} if self.host.remote else {}
+        if not self.host.remote:
+            previous = self.device.read_text().strip() if self.device.is_file() else ""
+            if login and data.get("password") == "" and previous:
+                headers["X-Settings-Device"] = previous
+            elif remember:
                 headers["X-Settings-Remember"] = "1"
-        else:
-            headers["Origin"] = self.origin
+            # Retire the previous grant on opt-out or replacement, only after
+            # authentication succeeds. Never send it to the browser.
+            if login and previous and (not remember or "X-Settings-Remember" in headers):
+                headers["X-Settings-Forget"] = previous
         async with self.client.post(
             self.origin + request.path, json=data, headers=headers, allow_redirects=False
         ) as upstream:
             result = await upstream.json()
             device = result.pop("deviceToken", None)
             if upstream.status in (200, 201):
-                if device and not self.host.remote:
+                if device and remember:
                     save_device(self.device, device)
+                elif not self.host.remote and not remember:
+                    self.device.unlink(missing_ok=True)
                 # Never hand the backend's bearer credential to a remote browser.
                 handle = secrets.token_urlsafe(32)
                 self.sessions[handle] = result["token"]
@@ -78,7 +84,8 @@ class ManagementPage:
             raise web.HTTPNotFound()
         if path == "/_settings/info":
             self.host.verify(request)
-            return web.json_response({"remembered": not self.host.remote and self.device.is_file(),
+            return web.json_response({"local": not self.host.remote,
+                                      "remembered": not self.host.remote and self.device.is_file(),
                                       "serviceOrigin": self.origin})
         if path == AUTH + "status":
             self.host.verify(request)

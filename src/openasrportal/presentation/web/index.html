@@ -64,8 +64,9 @@
             id="admin-key"
             type="password"
             autocomplete="current-password"
-            placeholder="填写你设置的管理密码" /></label
-        ><button id="connect" class="primary" type="button">进入管理设置</button>
+             placeholder="填写你设置的管理密码" /></label>
+        <label hidden translate="no"><input id="remember-password" type="checkbox" /><span></span></label>
+        <button id="connect" class="primary" type="button">进入管理设置</button>
         <p class="hint">密码不会保存在浏览器或配置文件中。登录会话会自动过期，退出后立即失效。</p>
       </section>
       <div id="workspace" class="layout" hidden>
@@ -167,7 +168,7 @@
           <div class="nav-note">
             <p id="management-latency">最近管理请求：—</p>
             <span id="connection-badge" class="badge" data-state="disconnected">未连接</span>
-            <p>OpenASRPortal 1.14.0<br />Management v1</p>
+            <p>OpenASRPortal 1.4.0<br />Management v1</p>
           </div>
         </aside>
         <main id="admin-body">

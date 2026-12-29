@@ -4,11 +4,13 @@
 
 ## 独立管理窗口
 
-启动后台服务后，在 Linux 应用菜单或 Windows 开始菜单搜索 OpenASRPortal。**设置页面-本地**（`openasrportal --settings-local`）打开回环端口 10287 的窗口；**设置页面-远程**（`openasrportal --settings-remote`）监听 `0.0.0.0:10187`。自定义后台端口可追加 `--url http://127.0.0.1:12087/admin`；`--settings-port` 只改本次设置端口。无桌面环境加 `--no-open` 打印链接。
+启动后台服务后，在 Linux 应用菜单或 Windows 开始菜单打开 **openasrportal-local**，进入本地设置窗口（回环端口 10287）。**openasrportal-remote** 会弹出终端并显示远程链接（所有 IPv4 网卡的 10187 端口），使用期间请保持终端打开。Linux 提供同名命令，Windows 在 Portal 安装目录提供同名 `.cmd` 文件。这些入口读取已安装服务的地址。指定其他后台地址可执行 `openasrportal --settings-local --url http://127.0.0.1:12087/admin`，或改用 `--settings-remote --no-open`。`--settings-port` 只改本次设置端口。
 
-首次使用设置管理密码，已有密码继续有效。本机成功输入密码后，30 天内可留空点登录；重置密码会撤销记住的登录。远程每次都要密码，请选择能访问的网卡地址，复制包含 `#` 片段的完整链接。HTTP 不加密，限可信网络或私有隧道使用。点击**退出设置**或关闭原生窗口后，本次临时端口关闭，网关继续运行。浏览器中请使用退出按钮。原有业务端口上的 `/admin` 仍可单独访问。
+首次使用设置管理密码，已有密码继续有效。本地设置可勾选**在本机记住密码（30 天）**，下次留空直接点登录。本机只保存设备授权，不保存明文密码；取消勾选并登录可清除该授权，重置密码会撤销全部设备授权。远程每次都要密码，请选择能访问的网卡地址，复制包含 `#` 片段的完整链接。HTTP 不加密，限可信网络或私有隧道使用。点击**退出设置**或关闭原生窗口后，本次临时端口关闭，网关继续运行。浏览器中请使用退出按钮。原有业务端口上的 `/admin` 仍可单独访问。
 
 Windows 使用 WebView2（源码安装选择 `.[desktop]`）。Linux 使用 WebKitGTK 4.1 和 Python GI（Debian 安装 `python3-gi`、`gir1.2-webkit2-4.1`）。缺少组件、管理远端地址或设置 `OPENASR_UI=browser` 时使用浏览器。
+
+在密码框输入时，浏览器若检测到大写锁定已开启，会在首次设置或登录按钮上方提示。填写代理密码或上游密钥时，提示显示在对应输入框旁。
 
 ## HTTP/HTTPS 代理
 
@@ -20,7 +22,7 @@ Windows 使用 WebView2（源码安装选择 `.[desktop]`）。Linux 使用 WebK
 
 在每个上游档案中勾选“使用全局 Proxy 代理”并保存，所有提供商的连接测试和新识别连接均遵循此选择。代理不可用或未配置时直接报错，不会绕过代理；未勾选的档案直连。全局地址留空可移除代理；已建立的识别连接保持原路径。HTTPS 表示连接代理本身也使用 TLS，WSS 流量还会校验上游证书；私有代理证书应加入服务所在机器的受信任 CA 存储。
 
-适用版本：**1.14.0**。本文面向安装服务、配置识别上游和管理客户端的用户。客户端开发见 [识别 API](API.zh-CN.md)，自动化管理见 [管理协议](MANAGEMENT.zh-CN.md)。项目采用 [GPL v3](../LICENSE)。
+适用版本：**1.4.0**。本文面向安装服务、配置识别上游和管理客户端的用户。客户端开发见 [识别 API](API.zh-CN.md)，自动化管理见 [管理协议](MANAGEMENT.zh-CN.md)。项目采用 [GPL v3](../LICENSE)。
 
 服务开通、API Key 获取及对应的 Portal 填写步骤分别见 [豆包语音 API 开通指南](doubao-api-setup.zh-CN.md)和 [阿里云百炼 API 开通指南](bailian-api-setup.zh-CN.md)。
 
@@ -82,7 +84,7 @@ Windows 常规使用原生 MSI 服务；Linux 单机可用 deb，需要容器化
 
 ### 2.2 Windows：安装系统服务
 
-1. 运行 `OpenASRPortal_1.14.0_windows_amd64.msi`，按向导授权安装服务。
+1. 运行 `OpenASRPortal_1.4.0_windows_amd64.msi`，按向导授权安装服务。
 2. 在浏览器打开 `http://127.0.0.1:10087/admin`。若端口已被占用，先确认是否已有 Portal 实例，避免初始化到错误服务。
 3. 完成第 2.5 节的首次密码、上游和客户端设置。
 4. 通过 Windows“服务”查看 OpenASRPortal 的运行状态。关闭浏览器不会停止服务。
@@ -98,7 +100,7 @@ Windows 常规使用原生 MSI 服务；Linux 单机可用 deb，需要容器化
 在下载目录执行，ARM64 替换为对应文件：
 
 ```bash
-sudo apt install ./OpenASRPortal_1.14.0_linux_amd64.deb
+sudo apt install ./OpenASRPortal_1.4.0_linux_amd64.deb
 systemctl status openasrportal
 curl http://127.0.0.1:10087/health
 ```
@@ -111,7 +113,7 @@ curl http://127.0.0.1:10087/health
 
 ### 2.4 Linux：Docker 镜像包
 
-解压对应架构的 `OpenASRPortal_1.14.0_linux_amd64.tar.gz`，进入包内 `OpenASRPortal` 目录：
+解压对应架构的 `OpenASRPortal_1.4.0_linux_amd64.tar.gz`，进入包内 `OpenASRPortal` 目录：
 
 ```bash
 docker load -i image.tar
@@ -336,8 +338,8 @@ sudo -u openasrportal /usr/bin/openasrportal --data-dir /var/lib/OpenASR/portal/
 
 问题反馈提供部署方式、端口、操作步骤、错误码和 requestId，并移除密码、Key、数据库及私钥。真实识别、服务安装与 HTTPS 的验收边界见 [测试说明](testing.zh-CN.md)。
 
-## 主题商店
+## 管理主题
 
-商店提供经典蓝、GitHub、冰川蓝、松木玫瑰、常青、宣纸、潮墨、竹影和紫藤。在 Portal、Input、LocalASR 和独立下载器中分别安装同一份 `.json.openasr_theme` 文件，即可使用相同的亮暗配色。常青对应 Portal 的默认配色，经典蓝对应官网配色。
+在各软件中分别导入同一份 `.json.openasr_theme` 文件，即可使用相同的亮暗配色。
 
-从“管理页 → 服务概览”打开“主题商店”。点“预览”试色，关闭商店取消预览；点“安装”立即启用。也可以选择“从文件安装”，导入官网主题或自制的 OpenASR v1 JSON（最大 16 KiB，最多 32 款）。同名不同配色需改名。“使用”切换，“移除”卸载，“恢复内置配色”保留已安装主题。亮暗模式独立切换。主题保存在当前浏览器或系统 WebView 的站点数据中；更换端口或清理数据后需要重新安装。
+在“服务概览”或初始化页面打开“管理主题”。初次使用只有默认配色。点击“导入主题”，手动选择本地文件。同一浏览器的当前站点最多保存 32 款 OpenASR Theme v1 主题，单个文件最大 16 KiB。“使用”切换主题，“删除”移除导入的副本；若正在使用则恢复默认。原始文件和明暗偏好会保留。

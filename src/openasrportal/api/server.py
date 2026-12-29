@@ -246,7 +246,8 @@ class Portal:
 
     async def auth_login(self, request):
         self.browser_origin(request)
-        if request.headers.get("X-Settings-Remember") == "1":
+        forget = request.headers.get("X-Settings-Forget")
+        if forget or request.headers.get("X-Settings-Remember") == "1":
             self.native_local(request)
         if request.content_type != "application/json":
             raise PortalError("INVALID_REQUEST", "请使用 JSON 请求", 415)
@@ -261,6 +262,8 @@ class Portal:
             )
             if request.headers.get("X-Settings-Remember") == "1":
                 result["deviceToken"] = self.store.auth.remember(result["token"])
+        if forget:
+            self.store.auth.forget(forget)
         return web.json_response(result)
 
     async def auth_logout(self, request):

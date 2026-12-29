@@ -171,6 +171,10 @@ class AuthStore:
             db.execute("INSERT INTO desktop_devices VALUES (?,?)", (digest(token), now + 30 * 86400))
         return token
 
+    def forget(self, token):
+        with self.store.connection() as db:
+            db.execute("DELETE FROM desktop_devices WHERE digest=?", (digest(token),))
+
     def desktop_login(self, token, peer):
         self.limit("login", peer)
         with self.store.connection() as db:

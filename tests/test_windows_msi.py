@@ -50,12 +50,11 @@ class WindowsMSITests(unittest.TestCase):
         self.root = ET.parse(output).getroot()
 
     def test_start_menu_offers_both_settings_listeners_for_installed_service(self):
-        links = self.root.findall(".//w:File[@Name='pythonw.exe']/w:Shortcut", NS)
-        self.assertEqual({link.get("Name") for link in links},
-                         {"OpenASRPortal 设置页面-本地", "OpenASRPortal 设置页面-远程"})
-        self.assertEqual({link.get("Arguments").split()[3] for link in links},
-                         {"--settings-local", "--settings-remote"})
-        for link in links:
+        for mode, executable in (("local", "pythonw.exe"), ("remote", "python.exe")):
+            link = self.root.find(f".//w:File[@Name='{executable}']/w:Shortcut", NS)
+            self.assertEqual(link.get("Name"), "openasrportal-" + mode)
+            self.assertIn("--settings-" + mode, link.get("Arguments"))
+            self.assertEqual("--no-open" in link.get("Arguments"), mode == "remote")
             self.assertIn("PortalAdmin.url", link.get("Arguments"))
 
     def test_machine_installation_requests_uac_and_supports_optional_service(self):

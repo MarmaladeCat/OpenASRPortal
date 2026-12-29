@@ -60,15 +60,25 @@ def build(output, python, runtime_dir=None):
             )
         )
         binary.chmod(0o755)
-        desktop = stage / "usr/share/applications/openasrportal.desktop"
-        desktop.parent.mkdir(parents=True, exist_ok=True)
-        for mode, label in (("local", "本地"), ("remote", "远程")):
-            entry = desktop if mode == "local" else desktop.with_name("openasrportal-remote.desktop")
-            entry.write_text(
-                f"[Desktop Entry]\nType=Application\nName=OpenASRPortal 设置页面-{label}\n"
-                f"Exec=/usr/bin/openasrportal --settings-{mode} --url-file /usr/share/openasrportal/admin.url\n"
-                "Terminal=false\nCategories=Utility;\n"
+        applications = stage / "usr/share/applications"
+        applications.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "packaging/desktop-links", app / "desktop-links")
+        for mode in ("local", "remote"):
+            name = "openasrportal-" + mode
+            launcher = binary.with_name(name)
+            option = " --no-open" if mode == "remote" else ""
+            launcher.write_text(
+                f"#!/bin/sh\nexec /usr/bin/openasrportal --settings-{mode}{option} "
+                '--url-file /usr/share/openasrportal/admin.url "$@"\n'
             )
+            launcher.chmod(0o755)
+            entry = applications / (name + ".desktop")
+            entry.write_text(
+                f"[Desktop Entry]\nType=Application\nName={name}\nExec=/usr/bin/{name}\n"
+                f"Terminal={'true' if mode == 'remote' else 'false'}\n"
+                "Icon=preferences-system\nCategories=Utility;\n"
+            )
+            entry.chmod(0o755)
         units = stage / "usr/lib/systemd/system"
         units.mkdir(parents=True)
         shutil.copy2(ROOT / "packaging/openasrportal.service", units)

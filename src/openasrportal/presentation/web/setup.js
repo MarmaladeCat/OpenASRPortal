@@ -36,6 +36,7 @@ byId('setup-form').onsubmit = async (event) => {
     const result = await request('setup', {
       password,
       confirmPassword,
+      remember: byId('remember-password').checked,
       setupChallenge: status.setupChallenge
     });
     byId('setup-password').value = '';

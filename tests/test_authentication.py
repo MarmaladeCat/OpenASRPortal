@@ -73,6 +73,7 @@ class AuthenticationTests(unittest.IsolatedAsyncioTestCase):
 
         await self.setup()
         page = ManagementPage("OpenASRPortal", str(self.server.make_url("/")), remote=True)
+        page.device = Path(self.temporary.name) / "remote.key"
         # Exercise the real remote policy without exposing a test fixture on the LAN.
         from unittest.mock import patch
 
@@ -101,8 +102,11 @@ class AuthenticationTests(unittest.IsolatedAsyncioTestCase):
             proof = {"X-Settings-Launch": page.host.key}
             async with self.client.post(login, json={"password": PASSWORD}) as response:
                 self.assertEqual(response.status, 403)
-            async with self.client.post(login, headers=proof, json={"password": PASSWORD}) as response:
+            async with self.client.get(origin + "/_settings/info", headers=proof) as response:
+                self.assertFalse((await response.json())["local"])
+            async with self.client.post(login, headers=proof, json={"password": PASSWORD, "remember": True}) as response:
                 handle = (await response.json())["token"]
+            self.assertFalse(page.device.exists())
             token = page.sessions[handle]
             self.assertNotEqual(handle, token)
             self.assertTrue(self.store.auth.authorized(token))
@@ -112,6 +116,46 @@ class AuthenticationTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.wait_for(task, 5)
             self.assertFalse(self.store.auth.authorized(token))
             self.assertEqual((await self.request("GET", "/v1/admin/auth/status"))[0], 200)
+
+    async def test_local_settings_require_opt_in_and_revoke_the_saved_grant(self):
+        from aiohttp import web
+
+        from openasrportal.settings_proxy import AUTH, ManagementPage
+
+        page = ManagementPage("OpenASRPortal", str(self.server.make_url("/")), remote=False)
+        page.device = Path(self.temporary.name) / "desktop.key"
+        page.client = self.client
+        app = web.Application()
+        app.router.add_route("*", "/{tail:.*}", page.relay)
+        async with TestServer(app) as server:
+            async def request(method, path, body=None):
+                async with self.client.request(
+                    method, server.make_url(path), json=body,
+                    headers={"X-Settings-Launch": page.host.key}
+                ) as response:
+                    data = await response.json()
+                    self.assertNotIn("deviceToken", data)
+                    return response.status, data
+
+            _, status = await request("GET", AUTH + "status")
+            code, _ = await request("POST", AUTH + "setup", {
+                "setupChallenge": status["setupChallenge"], "password": PASSWORD,
+                "confirmPassword": PASSWORD, "remember": True,
+            })
+            self.assertEqual(code, 201)
+            grant = page.device.read_text()
+            self.assertNotIn(PASSWORD, grant)
+            self.assertTrue((await request("GET", "/_settings/info"))[1]["remembered"])
+            for choice in (True, False):
+                code, _ = await request("POST", AUTH + "login", {"password": "", "remember": choice})
+                self.assertEqual(code, 200)
+                self.assertEqual(page.device.exists(), choice)
+            code, _ = await self.request("POST", AUTH + "login", {}, headers={"X-Settings-Device": grant})
+            self.assertEqual(code, 401)
+            for choice in (False, True):
+                code, _ = await request("POST", AUTH + "login", {"password": PASSWORD, "remember": choice})
+                self.assertEqual(code, 200)
+                self.assertEqual(page.device.exists(), choice)
 
     async def test_first_password_is_hashed_in_database_and_sessions_are_separate(self):
         async with self.client.get(

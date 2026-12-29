@@ -169,12 +169,14 @@ def wix(payload, filename):
             "PortalForeground.cmd": "Portal 手动前台运行",
             "Uninstall.exe": "Uninstall OpenASRPortal",
         }
-        if relative.as_posix() == "python/pythonw.exe":
-            for mode, label in (("local", "本地"), ("remote", "远程")):
-                element(file_node, "Shortcut", Id="PortalDesktop" + mode,
-                        Name="OpenASRPortal 设置页面-" + label,
-                        Directory=menu.attrib["Id"], Advertise="yes", WorkingDirectory="INSTALLDIR",
-                        Arguments=f'-B -m openasrportal --settings-{mode} --url-file "[INSTALLDIR]PortalAdmin.url"')
+        if relative.as_posix() in ("python/pythonw.exe", "python/python.exe"):
+            mode = "local" if source.name == "pythonw.exe" else "remote"
+            command = "--settings-local" if mode == "local" else "--settings-remote --no-open"
+            element(
+                file_node, "Shortcut", Id="PortalDesktop" + mode, Name="openasrportal-" + mode,
+                Directory=menu.attrib["Id"], Advertise="yes", WorkingDirectory="INSTALLDIR",
+                Arguments=f'-B -m openasrportal {command} --url-file "[INSTALLDIR]PortalAdmin.url"',
+            )
         if relative.as_posix() in shortcut_titles:
             element(
                 file_node,

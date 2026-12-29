@@ -2,9 +2,11 @@
 
 [English](installation.md) | **简体中文**
 
-本页行为适用于 Portal 1.14.0 及 Input 1.14.0 + Portal 1.14.0 合体安装包。
+本页行为适用于 Portal 1.4.0 及 Input 1.4.0 + Portal 1.4.0 合体安装包。
 
 ## 配合 Input 安装
+
+Windows 交互式合装后分别启动 Input 和 Portal 本地设置窗口。保留已有管理员数据时，Portal 打开登录页。开始菜单和 Linux 应用菜单提供 `openasrportal-local` 和 `openasrportal-remote`，远程入口在终端显示链接。
 
 [OpenASRInput](https://github.com/MarmaladeCat/OpenASRInput) 采集音频并向应用输入文字，Portal 负责连接识别提供商。[Input Release 页](https://github.com/MarmaladeCat/OpenASRInput/releases) 是 Windows x64 MSI、Linux amd64/ARM64 单个合体 DEB 的计划分发入口。APT 用 `openasrinput-portal` 管理两个应用，替换独立包并保留数据，详见 [合体安装手册](https://github.com/MarmaladeCat/OpenASRInput/blob/main/docs/installation.zh-CN.md)。独立 Portal 包仍从 [Portal Release](https://github.com/MarmaladeCat/OpenASRPortal/releases) 获取。
 

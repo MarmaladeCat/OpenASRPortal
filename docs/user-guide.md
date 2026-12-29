@@ -4,11 +4,13 @@
 
 ## Desktop administration
 
-Start the service, then find OpenASRPortal in Applications or Start. **设置页面-本地** (`openasrportal --settings-local`) opens a window on loopback port 10287. **设置页面-远程** (`openasrportal --settings-remote`) listens on `0.0.0.0:10187`. For a custom backend port append `--url http://127.0.0.1:12087/admin`. Use `--settings-port` for the temporary listener and `--no-open` to print links.
+Start the service, then choose **openasrportal-local** in Applications or Start for a local window (loopback port 10287). **openasrportal-remote** opens a terminal with the remote links (port 10187 on all IPv4 interfaces). Keep it open while using the page. Linux provides commands with the same names; Windows provides `.cmd` files in the Portal installation folder. These launchers use the installed service address. For a custom backend run `openasrportal --settings-local --url http://127.0.0.1:12087/admin` or use `--settings-remote --no-open`. Use `--settings-port` for the temporary listener.
 
-Set a password on first use or use the existing management password. After local password sign-in you can leave the field empty and click Sign in for 30 days. Resetting the password revokes remembered sign-ins. Remote access requires a password and the full launch link including its fragment. Choose a reachable address on a trusted network or private tunnel; HTTP is unencrypted. **Exit settings** or closing the desktop window releases the temporary listener. Use the button in a browser. The gateway and its original `/admin` endpoint stay available.
+Set a password on first use or use the existing management password. In local settings, optionally select **Remember password on this computer for 30 days** to store a device grant instead of the password. Next time, leave the field empty and sign in. Clear the checkbox and sign in to forget it. Resetting the password revokes all device grants. Remote access requires a password and the full launch link including its fragment. Choose a reachable address on a trusted network or private tunnel; HTTP is unencrypted. **Exit settings** or closing the desktop window releases the temporary listener. Use the button in a browser. The gateway and its original `/admin` endpoint stay available.
 
 Windows uses WebView2 (install `.[desktop]` for source use). Linux uses WebKitGTK 4.1 with Python GI (`python3-gi` and `gir1.2-webkit2-4.1` on Debian). Missing desktop components, remote addresses or `OPENASR_UI=browser` select the browser.
+
+When the browser detects Caps Lock in a password field, a reminder appears above the setup or sign-in button. Proxy passwords and provider secrets show it next to the field.
 
 ## HTTP/HTTPS proxy
 
@@ -20,7 +22,7 @@ Open **Proxy** in Portal administration and save an `http://` or `https://` prox
 
 In each upstream profile, select **Use global Proxy** and save. The selection applies to connection tests and new recognition connections for every provider. An unavailable or missing proxy produces an error rather than bypassing it. Unselected profiles connect directly. An empty global address removes the proxy; already-established recognition connections keep their route. HTTPS means TLS to the proxy itself; WSS traffic also verifies the upstream certificate. Use the service machine's trusted CA store for private proxy certificates.
 
-Version **1.14.0**. For service installation, upstream configuration, and client administration. See [recognition API](API.md), [management protocol](MANAGEMENT.md), and [GPL v3](../LICENSE). English control descriptions below include important Chinese labels for the current UI.
+Version **1.4.0**. For service installation, upstream configuration, and client administration. See [recognition API](API.md), [management protocol](MANAGEMENT.md), and [GPL v3](../LICENSE). English control descriptions below include important Chinese labels for the current UI.
 
 For service activation, API keys, and matching Portal settings, see the separate [Doubao Speech](doubao-api-setup.md) and [Alibaba Cloud Model Studio](bailian-api-setup.md) setup guides.
 
@@ -82,7 +84,7 @@ Native packages include private Python; images include service runtimes, but nei
 
 ### 2.2 Windows service installation
 
-1. Run `OpenASRPortal_1.14.0_windows_amd64.msi` and authorize service installation.
+1. Run `OpenASRPortal_1.4.0_windows_amd64.msi` and authorize service installation.
 2. Open http://127.0.0.1:10087/admin. If occupied, identify the existing instance before initializing the wrong service.
 3. Complete password/upstream/client setup in §2.5.
 4. Check OpenASRPortal in Windows Services. Closing the browser does not stop it.
@@ -98,7 +100,7 @@ Windows 11 amd64 service extracted from 1.0.0 MSI, with temporary data/demo prof
 In the download directory, substituting ARM64 when needed:
 
 ```bash
-sudo apt install ./OpenASRPortal_1.14.0_linux_amd64.deb
+sudo apt install ./OpenASRPortal_1.4.0_linux_amd64.deb
 systemctl status openasrportal
 curl http://127.0.0.1:10087/health
 ```
@@ -111,7 +113,7 @@ Captured from version 1.0 source on Linux amd64, initialized with a demo LocalAS
 
 ### 2.4 Linux Docker bundle
 
-Extract `OpenASRPortal_1.14.0_linux_amd64.tar.gz` for the appropriate architecture and enter its OpenASRPortal directory:
+Extract `OpenASRPortal_1.4.0_linux_amd64.tar.gz` for the appropriate architecture and enter its OpenASRPortal directory:
 
 ```bash
 docker load -i image.tar
@@ -338,6 +340,6 @@ Report deployment, ports, steps, error codes/requestId, removing passwords, keys
 
 ## Themes
 
-The gallery offers LocalASR Blue, GitHub, Nord, Rosé Pine, Evergreen, Rice Paper, Tidal Ink, Bamboo and Wisteria. Install the same `.json.openasr_theme` file in Portal, Input, LocalASR and the standalone downloader to match both light and dark colors. Evergreen matches Portal's default; LocalASR Blue matches the website.
+Import the same `.json.openasr_theme` file in each application to share its light and dark palettes.
 
-Open Themes from Administration → Overview. Preview a palette and close to cancel, or Install to apply. Install from file accepts website downloads and custom OpenASR v1 JSON files (16 KiB each, up to 32 themes). Rename conflicting palettes first. Use switches themes, Remove uninstalls, and Restore built-in colors keeps installed palettes. Light/dark mode is independent. Each browser or system WebView stores themes per origin; reinstall after changing ports or clearing site data.
+Open **Manage themes** in Overview or the setup page. New installations start with the default palette. Select **Import theme** and choose a local file. The browser stores up to 32 OpenASR Theme v1 files (16 KiB each) per site. **Use** switches palettes. **Delete** removes the imported copy and restores default colors if active. The downloaded file and light/dark preference are preserved.

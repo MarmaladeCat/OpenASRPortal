@@ -2,9 +2,11 @@
 
 **English** | [简体中文](installation.zh-CN.md)
 
-These behaviors apply to Portal 1.14.0 and the combined Input 1.14.0 + Portal 1.14.0 installers.
+These behaviors apply to Portal 1.4.0 and the combined Input 1.4.0 + Portal 1.4.0 installers.
 
 ## Install with Input
+
+The interactive Windows combined installer opens Input and Portal local settings independently. With retained data, Portal opens the sign-in page. The Start menu and Linux application menu provide `openasrportal-local` and `openasrportal-remote`; the remote entry prints the links in a terminal.
 
 [OpenASRInput](https://github.com/MarmaladeCat/OpenASRInput) captures audio and delivers text to applications; Portal connects it to recognition providers. The [Input release page](https://github.com/MarmaladeCat/OpenASRInput/releases) is the intended location for combined Windows x64 MSI and single Linux amd64/ARM64 DEB installers. APT manages both applications as `openasrinput-portal`, replacing standalone packages while retaining data. See the [combined installation guide](https://github.com/MarmaladeCat/OpenASRInput/blob/main/docs/installation.md). Standalone Portal packages remain available from [Portal releases](https://github.com/MarmaladeCat/OpenASRPortal/releases).
 
